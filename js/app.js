@@ -49,6 +49,7 @@ const ACTIONS = {
 
   /* Settings */
   "toggle-theme": toggleTheme,
+  "palette": ({ value }) => setPalette(value),
   "time-display": ({ value }) => setTimeDisplay(value),
   "import-csv": () => $("#csv-file").click(),
   "export-csv": exportCsv,
@@ -124,10 +125,18 @@ document.addEventListener("keydown", event => {
 
 /* ---------- Settings ---------- */
 
+const paletteSwatches = () => Object.entries(PALETTES).map(([value, name]) => `
+  <button type="button" class="swatch" data-palette="${value}"
+    aria-label="${name}" title="${name}"
+    ${actionAttributes("palette", { value })}></button>`).join("");
+
 function renderSettings() {
   $("[data-action=toggle-theme]").setAttribute("aria-checked", currentTheme() === "dark");
   $$("[data-action=time-display]").forEach(button =>
     button.setAttribute("aria-pressed", button.dataset.value === preferences.timeDisplay));
+  $$("[data-action=palette]").forEach(button =>
+    button.setAttribute("aria-pressed", button.dataset.value === preferences.palette));
+  $("#palette-name").textContent = PALETTES[preferences.palette];
 }
 
 function toggleTheme() {
@@ -135,6 +144,15 @@ function toggleTheme() {
   applyTheme();
   renderSettings();
   if (!writePreference(STORAGE_KEYS.theme, preferences.theme)) {
+    notice("Theme changed, but your browser could not save the preference.");
+  }
+}
+
+function setPalette(value) {
+  preferences.palette = value;
+  applyTheme();
+  renderSettings();
+  if (!writePreference(STORAGE_KEYS.palette, value)) {
     notice("Theme changed, but your browser could not save the preference.");
   }
 }
@@ -168,5 +186,6 @@ document.addEventListener("visibilitychange", () => {
   if (!document.hidden && !$("#dialog").open) render();
 });
 
+$("#palettes").innerHTML = paletteSwatches();
 renderSettings();
 render();

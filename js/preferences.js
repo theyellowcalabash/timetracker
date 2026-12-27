@@ -10,7 +10,18 @@ const STORAGE_KEYS = {
   workspace: "tempo-complete-v1",
   projectView: "tempo-project-view-v1",
   theme: "tempo-theme-v1",
+  palette: "tempo-palette-v1",
   timeDisplay: "tempo-time-display-v1"
+};
+
+/* Color themes. Their colors are in css/styles.css. */
+const PALETTES = {
+  plum: "Plum",
+  ocean: "Ocean",
+  forest: "Forest",
+  sunset: "Sunset",
+  indigo: "Indigo",
+  graphite: "Graphite"
 };
 
 /* Preferences are optional: the app still works if storage is blocked. */
@@ -49,7 +60,8 @@ function readProjectView() {
 }
 
 const preferences = {
-  /* null means "follow the device". */
+  palette: oneOf(Object.keys(PALETTES), readPreference(STORAGE_KEYS.palette), "plum"),
+  /* Light or dark. null means "follow the device". */
   theme: oneOf(["light", "dark"], readPreference(STORAGE_KEYS.theme), null),
   timeDisplay: oneOf(["12", "24"], readPreference(STORAGE_KEYS.timeDisplay), "24"),
   projectView: readProjectView()
@@ -62,6 +74,7 @@ const currentTheme = () =>
 
 function applyTheme() {
   document.documentElement.dataset.theme = currentTheme();
+  document.documentElement.dataset.palette = preferences.palette;
 }
 
 applyTheme();

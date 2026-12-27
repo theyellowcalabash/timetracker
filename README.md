@@ -274,11 +274,12 @@ Timestamps must be ISO format with a timezone, such as `2026-01-20T14:30:00.000Z
 Open **Settings** at the bottom of the sidebar.
 
 - **Dark mode:** follows your device’s theme until you change it here.
+- **Color theme:** Plum (the default), Ocean, Forest, Sunset, Indigo, or Graphite. Each one works in light and dark mode.
 - **Time format:** 12-hour or 24-hour. The default is 24-hour.
 - **Import CSV** and **Export CSV**
 - A list of keyboard shortcuts
 
-Theme and time format are saved in the browser and do not affect your data or running timer.
+These choices are saved in the browser and do not affect your data, project colors, or running timer.
 
 ## Data storage and privacy
 
@@ -291,6 +292,7 @@ Browser storage keys:
 | `tempo-complete-v1` | Projects, tasks, entries, archive flags, and running timer |
 | `tempo-project-view-v1` | Projects view and sorting preferences |
 | `tempo-theme-v1` | Light/dark preference |
+| `tempo-palette-v1` | Color theme |
 | `tempo-time-display-v1` | 12-hour/24-hour preference |
 
 ### Important storage limitations
@@ -311,8 +313,8 @@ Tempo is plain HTML, CSS, and JavaScript. There are no package dependencies or b
 | File | Purpose |
 |---|---|
 | `index.html` | Page structure and icons |
-| `css/styles.css` | All styling. Theme colors are variables at the top |
-| `js/preferences.js` | Theme, time format, and saved view settings |
+| `css/styles.css` | All styling. Color themes are at the top |
+| `js/preferences.js` | Dark mode, color theme, time format, and saved view settings |
 | `js/utils.js` | DOM helpers, dates, and formatting |
 | `js/store.js` | Workspace data, lookups, and screen state |
 | `js/components.js` | Shared buttons, tabs, and menus |
@@ -329,6 +331,7 @@ When changing the code:
 
 - The scripts share one scope and load in the order listed in `index.html`. They are not ES modules, because browsers block modules on pages opened directly from disk.
 - To add a button, give it a `data-action` and add a matching entry to `ACTIONS` in `js/app.js`.
+- To add a color theme, add a `[data-palette]` rule beside the others in `css/styles.css` and its name to `PALETTES` in `js/preferences.js`. It then appears in Settings.
 - Pass anything the user typed through `escapeHtml()` before adding it to the page.
 - Do not rename the storage keys in `js/preferences.js`. Existing data is saved under them.
 
