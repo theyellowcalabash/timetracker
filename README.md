@@ -2,18 +2,20 @@
 
 Tempo is a lightweight, Toggl Track–inspired time tracker for classes, job searches, personal projects, and other activities.
 
-It runs in your browser from a single HTML file. Organize your work into projects and tasks, track time live or add it retroactively, and explore your activity through calendars, timesheets, and reports.
+It runs entirely in your browser, with nothing to install. Organize your work into projects and tasks, track time live or add it retroactively, and explore your activity through calendars, timesheets, and reports.
 
 ## Getting started
 
-1. Download `index.html`.
-2. Open it in a modern browser, such as Chrome, Firefox, Edge, or Safari.
-3. Select a project and task, then click **Start**.
-4. Click **Stop** to save the time entry.
+1. Download this repository (**Code → Download ZIP**) and unzip it, or clone it.
+2. Open `index.html` in a recent version of Chrome, Edge, Firefox, or Safari.
+3. Pick a task in the bar at the top, then press the round **play** button.
+4. Press **stop** to save the time entry.
+
+Keep `index.html` in the same folder as `css` and `js`. The page needs both.
 
 No installation, account, or build process is required. The app starts with example projects and tasks, but no recorded time.
 
-> **Storage:** Your data is saved in this browser using local storage—not inside the HTML file. Copying the file to another device does not transfer your data.
+> **Storage:** Your data is saved in this browser using local storage—not inside the app's files. Copying the files to another device does not transfer your data.
 
 ## Organizing your work
 
@@ -32,16 +34,15 @@ Each project has a customizable color, used throughout the app.
 
 ### Start and stop a timer
 
-The timer bar is available across the app:
+The timer bar stays at the top of every page:
 
-1. Select a **project**.
-2. Select a **task**, or click **+ Task** to create one.
-3. Click **Start**.
-4. Click **Stop** when finished.
+1. Select a **task**, and a **project** if you want a different one. Click **+ Task** to create a new task.
+2. Press the **play** button.
+3. Press **stop** when finished.
 
-Only one timer can run at a time. Project and task selectors are locked while it runs.
+Only one timer can run at a time. The task and project are locked while it runs.
 
-You can also start a task using its **▶** button in the Projects grid or a previous time entry in the list view. This creates a new session rather than extending the old one.
+You can also start a task using the play button beside it in the Projects grid or on a previous entry in the list view. This creates a new session rather than extending the old one.
 
 A running timer is saved using its start timestamp. If browser storage is available, reopening the same app in the same browser lets it continue calculating elapsed time.
 
@@ -51,17 +52,18 @@ A running timer is saved using its start timestamp. If browser storage is availa
 |---|---|
 | **N** | Start the selected task |
 | **S** | Stop the running timer |
+| **+** | Add past time |
 
 Shortcuts are ignored while typing in form fields or while a dialog is open.
 
 ### Add past time manually
 
-Click **+ Past time** to record work you have already completed:
+Click **+ Past time** in the timer bar to record work you have already completed:
 
 1. Choose a project.
 2. Select an existing task or choose **+ Create a new task**.
 3. Enter the start and end dates and times.
-4. Click **Save time**.
+4. Click **Add time**.
 
 Manual entries:
 
@@ -85,13 +87,28 @@ Selections snap to **15-minute intervals**. The dialog allows more precise times
 
 Use **+ Past time** for keyboard entry or sessions spanning midnight. Calendar dragging creates entries; it does not move or resize existing entries.
 
-## Timer dashboard
+### Edit or delete an entry
 
-Use the week navigation arrows to browse your history. **Today** returns to the current week.
+- **Calendar:** click an entry to edit it.
+- **List:** use the pencil button to edit an entry, or the trash button to delete it.
+
+You can change an entry's project, task, start, and end. Entries can be moved to archived projects or tasks without restoring them. Stop a running timer before editing its entry.
+
+Deletion requires confirmation and cannot be undone.
+
+## Timer page
+
+Use the week navigation arrows to browse your history. **Today** returns to the current week. The page opens on the calendar.
+
+### Calendar
+
+Displays a weekly hourly timeline with project-colored entries, each day's total, and a line at the current time. Overlapping sessions appear in separate lanes.
+
+Drag within a day to add historical time, or click an entry to edit it.
 
 ### List
 
-Displays entries grouped by day, including:
+Displays a card for each day, including:
 
 - Task and project
 - Task subcategory
@@ -99,13 +116,7 @@ Displays entries grouped by day, including:
 - Recorded duration
 - Running status
 
-Completed entries include buttons to start another session for the same task or delete the entry. Deletion requires confirmation and cannot be undone.
-
-### Calendar
-
-Displays a weekly hourly timeline with project-colored entries. Overlapping sessions appear in separate lanes.
-
-Drag within a day to add historical time.
+Completed entries include buttons to start another session for the same task, edit the entry, or delete it.
 
 ### Timesheet
 
@@ -122,7 +133,7 @@ Sessions crossing midnight are split across the appropriate days for display and
 
 ### Create a project
 
-Click **+ Project**, then enter:
+In **Projects**, click **+ New project**, then enter:
 
 - Project name
 - Category
@@ -136,12 +147,12 @@ Each task belongs to a project and has a name and optional subcategory.
 
 ### Edit project or task information
 
-In **Projects**, open the relevant **Actions ▾** menu and select **Edit**.
+In **Projects**, open the **⋮** menu beside the project or task and select **Edit**.
 
 - Projects: edit name, category, and color.
 - Tasks: edit name and subcategory.
 
-Task actions are available in grid view.
+Tasks are shown in grid view only.
 
 Changes appear in historical entries and reports because entries remain linked to their project and task. Editing names or classifications does not change recorded timestamps or durations.
 
@@ -154,16 +165,17 @@ Switch between **Grid** and **List** in the Projects tab.
 
 Sort either view by:
 
-- **Project name**
+- **Name**
 - **Category**, with project name as the secondary sort
+- **Recently tracked**, with the running project first
 
-Choose ascending or descending order. View and sorting preferences are remembered in your browser.
+Name and category can be sorted in either direction. View and sorting preferences are remembered in your browser.
 
 Project totals include all recorded time and a snapshot of any running timer at the latest refresh.
 
 ### Open a project report
 
-Double-click a project card or list row to open its report. In list view, you can also click the project name.
+Click a project's name to open its report. You can also double-click its card or list row.
 
 The report is filtered to that project, grouped by task, and uses its recorded date range. Projects without entries open with the current month selected.
 
@@ -173,7 +185,7 @@ Archiving hides completed work from active selections without deleting its histo
 
 ### Archive a project
 
-Choose **Projects → Actions ▾ → Archive**.
+In **Projects**, choose **⋮ → Archive** on the project.
 
 Archived projects:
 
@@ -181,13 +193,13 @@ Archived projects:
 - Are excluded from timer and manual-entry project selectors.
 - Remain available in historical reports and CSV exports.
 
-Open **Projects → Archived** to view them. Choose **Actions ▾ → Restore** to make one active again.
+Open **Projects → Archived** to view them. Choose **⋮ → Restore** to make one active again.
 
 ### Archive a task
 
-In Projects grid view, choose the task’s **Actions ▾ → Archive**.
+In Projects grid view, choose **⋮ → Archive** on the task.
 
-To find archived tasks in active projects, enable **Show archived tasks in grid view**. Use **Restore** to reactivate a task.
+To find archived tasks in active projects, tick **Archived tasks** at the top of the grid view. Use **Restore** to reactivate a task.
 
 Archiving a project does not overwrite individual task archive flags. Restoring the project makes its previously active tasks available again; individually archived tasks stay archived.
 
@@ -199,7 +211,7 @@ Open **Reports** to explore tracked time.
 
 ### Filters and grouping
 
-- Choose **From** and **To** dates.
+- Choose a start and end date.
 - Filter to one project or include all projects.
 - Group by **project**, **subcategory**, or **task**.
 
@@ -211,17 +223,20 @@ Reports include:
 
 - Total tracked time
 - Number of projects and tasks with time in the selected range
-- Horizontal duration bars
 - A donut chart showing each group’s share
-- A table with duration, decimal hours, and percentage share
+- A table with duration bars, time, decimal hours, and percentage share
 
 Reports include a snapshot of the running timer when rendered. Entries crossing a date boundary are clipped to the selected range.
 
 Archived projects and tasks remain included when they match the filters.
 
-## CSV export
+## CSV import and export
 
-Click **Export CSV** to download all recorded time entries, independent of the current week or report filters.
+Both are under **Settings** in the sidebar.
+
+### Export
+
+**Export CSV** downloads all recorded time entries, independent of the current week or report filters.
 
 The export includes:
 
@@ -237,15 +252,33 @@ If a timer is running, it is included as a **Running snapshot**. Exporting does 
 
 CSV files can be opened in spreadsheet tools such as Excel or Google Sheets.
 
-> **CSV export is not a complete workspace backup.** It does not include projects or tasks without time entries, archive flags, or app preferences. The app does not currently support importing CSV files.
+### Import
 
-## Dark mode
+**Import CSV** reads files in Tempo's own export format, up to 10 MB. It shows a summary to confirm before anything changes.
 
-Use **Dark mode: On / Off** beneath the sidebar navigation.
+- **Required columns:** `Project`, `Task`, `Start UTC`, `End UTC`
+- **Optional columns:** `Project ID`, `Category`, `Project Color`, `Task ID`, `Subcategory`, `Status`
 
-- On first use, the app follows your device’s theme.
-- After you toggle it, your choice is saved in the browser.
-- Theme changes do not affect your data or running timer.
+Timestamps must be ISO format with a timezone, such as `2026-01-20T14:30:00.000Z`.
+
+- Projects and tasks are matched by ID, then by name. Missing ones are created.
+- Existing projects and tasks are not overwritten.
+- Entries you already have are skipped.
+- Running snapshots become completed entries.
+- If any row is invalid, nothing is imported.
+
+> **A CSV is not a complete workspace backup.** It does not include projects or tasks without time entries, archive flags, or app preferences.
+
+## Settings
+
+Open **Settings** at the bottom of the sidebar.
+
+- **Dark mode:** follows your device’s theme until you change it here.
+- **Time format:** 12-hour or 24-hour. The default is 24-hour.
+- **Import CSV** and **Export CSV**
+- A list of keyboard shortcuts
+
+Theme and time format are saved in the browser and do not affect your data or running timer.
 
 ## Data storage and privacy
 
@@ -258,6 +291,7 @@ Browser storage keys:
 | `tempo-complete-v1` | Projects, tasks, entries, archive flags, and running timer |
 | `tempo-project-view-v1` | Projects view and sorting preferences |
 | `tempo-theme-v1` | Light/dark preference |
+| `tempo-time-display-v1` | 12-hour/24-hour preference |
 
 ### Important storage limitations
 
@@ -265,21 +299,38 @@ Browser storage keys:
 - Clearing browser/site data may permanently remove your workspace.
 - Private browsing may discard data when the session ends.
 - Storage behavior for directly opened `file://` pages varies by browser.
-- Moving or renaming the HTML file may affect access to previously saved data.
+- Moving or renaming `index.html` or its folder may affect access to previously saved data.
 - Multiple open copies are not coordinated; use one active tab to avoid conflicting saves.
 
 Export important records regularly.
 
 ## Technical overview
 
-Tempo is a single-file application containing:
+Tempo is plain HTML, CSS, and JavaScript. There are no package dependencies or build commands.
 
-- **HTML** for page structure
-- **CSS** for responsive layouts, charts, and themes
-- **Vanilla JavaScript** for timers, forms, reports, and calendar interactions
-- **Local Storage** for persistence
+| File | Purpose |
+|---|---|
+| `index.html` | Page structure and icons |
+| `css/styles.css` | All styling. Theme colors are variables at the top |
+| `js/preferences.js` | Theme, time format, and saved view settings |
+| `js/utils.js` | DOM helpers, dates, and formatting |
+| `js/store.js` | Workspace data, lookups, and screen state |
+| `js/components.js` | Shared buttons, tabs, and menus |
+| `js/dialogs.js` | Project, task, and time entry forms |
+| `js/timer.js` | Timer bar, start, and stop |
+| `js/views/calendar.js` | Calendar and drag-to-add |
+| `js/views/timer-page.js` | Timer page, list, and timesheet |
+| `js/views/reports.js` | Reports |
+| `js/views/projects.js` | Projects, sorting, and archiving |
+| `js/csv.js` | CSV import and export |
+| `js/app.js` | Rendering, events, shortcuts, and startup |
 
-There are no package dependencies or build commands.
+When changing the code:
+
+- The scripts share one scope and load in the order listed in `index.html`. They are not ES modules, because browsers block modules on pages opened directly from disk.
+- To add a button, give it a `data-action` and add a matching entry to `ACTIONS` in `js/app.js`.
+- Pass anything the user typed through `escapeHtml()` before adding it to the page.
+- Do not rename the storage keys in `js/preferences.js`. Existing data is saved under them.
 
 For a consistent local web address, you can optionally serve the folder with Python:
 
@@ -298,22 +349,20 @@ Data stored under that address is separate from data saved when opening the HTML
 ## Current limitations
 
 - No accounts, cloud sync, or collaboration.
-- No built-in data import or full workspace backup/restore.
-- Existing time entries cannot be edited, moved, or resized directly; delete and recreate them to correct timestamps.
-- Only the timer clock updates every second. Other totals and charts refresh when their view is rendered or when you return to the browser tab.
+- No full workspace backup/restore. CSV files cover time entries only.
+- Calendar entries cannot be moved or resized by dragging. Click one to change its times.
+- While a timer runs, the clock, week total, and calendar day totals update every second. Other totals and charts refresh when their view is rendered or when you return to the browser tab.
 - The calendar uses a fixed 24-hour layout; daylight-saving transitions may not be represented accurately on the timeline.
 
 ## Troubleshooting
 
-### Only the sidebar appears, or buttons do nothing
+### The page has no styling, or buttons do nothing
 
-This usually indicates a JavaScript error or incomplete script.
+The browser probably cannot find the `css` and `js` folders.
 
+- Confirm that `index.html`, `css`, and `js` are in the same folder.
+- If you downloaded a ZIP, unzip it before opening `index.html`.
 - Confirm that JavaScript is enabled.
-- Ensure the file ends with the completed script and closing HTML tags.
-- Keep CSS inside `<style>` and JavaScript inside `<script>`.
-- When applying upgrades, insert them before the final `render();` inside the existing function.
-- Do not paste the same upgrade twice.
 - Check the browser’s developer console for errors.
 
 ### Saved data is missing

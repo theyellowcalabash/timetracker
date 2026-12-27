@@ -1,0 +1,67 @@
+"use strict";
+
+/*
+ * Display preferences.
+ * Loaded in <head> so the saved theme applies before the first paint.
+ */
+
+/* Existing data is saved under these keys. Renaming one orphans it. */
+const STORAGE_KEYS = {
+  workspace: "tempo-complete-v1",
+  projectView: "tempo-project-view-v1",
+  theme: "tempo-theme-v1",
+  timeDisplay: "tempo-time-display-v1"
+};
+
+/* Preferences are optional: the app still works if storage is blocked. */
+function readPreference(key) {
+  try {
+    return localStorage.getItem(key);
+  } catch {
+    return null;
+  }
+}
+
+function writePreference(key, value) {
+  try {
+    localStorage.setItem(key, value);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+const oneOf = (allowed, value, fallback) =>
+  allowed.includes(value) ? value : fallback;
+
+function readProjectView() {
+  let saved = null;
+  try {
+    saved = JSON.parse(readPreference(STORAGE_KEYS.projectView));
+  } catch {
+    // Unreadable settings fall back to the defaults below.
+  }
+  return {
+    view: oneOf(["grid", "list"], saved?.view, "grid"),
+    sort: oneOf(["name", "category", "recent"], saved?.sort, "name"),
+    direction: oneOf(["asc", "desc"], saved?.direction, "asc")
+  };
+}
+
+const preferences = {
+  /* null means "follow the device". */
+  theme: oneOf(["light", "dark"], readPreference(STORAGE_KEYS.theme), null),
+  timeDisplay: oneOf(["12", "24"], readPreference(STORAGE_KEYS.timeDisplay), "24"),
+  projectView: readProjectView()
+};
+
+const deviceTheme = window.matchMedia("(prefers-color-scheme: dark)");
+
+const currentTheme = () =>
+  preferences.theme || (deviceTheme.matches ? "dark" : "light");
+
+function applyTheme() {
+  document.documentElement.dataset.theme = currentTheme();
+}
+
+applyTheme();

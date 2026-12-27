@@ -1,0 +1,172 @@
+"use strict";
+
+/* Wires everything together: rendering, events, shortcuts, startup. */
+
+const PAGES = {
+  timer: renderTimerPage,
+  reports: renderReportsPage,
+  projects: renderProjectsPage
+};
+
+const renderPage = () => PAGES[state.page]();
+
+function render() {
+  $$("nav button").forEach(button => {
+    if (button.dataset.value === state.page) button.setAttribute("aria-current", "page");
+    else button.removeAttribute("aria-current");
+  });
+  renderTimerBar();
+  renderPage();
+}
+
+/* ---------- Actions ---------- */
+
+/* Run by clicking [data-action]; each receives that element's dataset. */
+const ACTIONS = {
+  /* Navigation */
+  "page": ({ value }) => { state.page = value; render(); },
+  "view": ({ value }) => { state.view = value; renderPage(); },
+  "week": ({ value }) => { state.week = addDays(state.week, Number(value) * 7); renderPage(); },
+  "this-week": () => { state.week = monday(new Date()); renderPage(); },
+
+  /* Timer and entries */
+  "start": ({ id }) => startTimer(id),
+  "stop": stopTimer,
+  "add-entry": () => openEntryForm(),
+  "edit-entry": ({ id }) => editEntry(id),
+  "edit-running": () => notice("Stop the running timer before editing this entry."),
+  "delete-entry": ({ id }) => deleteEntry(id),
+
+  /* Projects and tasks */
+  "new-project": () => openProjectForm(),
+  "edit-project": ({ id }) => openProjectForm(getProject(id)),
+  "new-task": ({ id }) => openTaskForm({ projectId: id }),
+  "edit-task": ({ id }) => openTaskForm({ task: getTask(id) }),
+  "set-archived": ({ kind, id, value }) => setArchived(kind, id, value === "true"),
+  "project-report": ({ id }) => openProjectReport(id),
+  "project-status": ({ value }) => { state.projectStatus = value; renderPage(); },
+  "projects-view": ({ value }) => updateProjectView({ view: value }),
+
+  /* Settings */
+  "toggle-theme": toggleTheme,
+  "time-display": ({ value }) => setTimeDisplay(value),
+  "import-csv": () => $("#csv-file").click(),
+  "export-csv": exportCsv,
+
+  "close-dialog": closeDialog
+};
+
+function deleteEntry(entryId) {
+  if (!confirm("Delete this time entry? This cannot be undone.")) return;
+  db.entries = db.entries.filter(entry => entry.id !== entryId);
+  save();
+  renderPage();
+}
+
+document.addEventListener("click", event => {
+  const element = event.target.closest("[data-action]");
+  if (element) ACTIONS[element.dataset.action](element.dataset);
+});
+
+/* ---------- Form controls ---------- */
+
+/* Run when the control with that id changes. */
+const CHANGES = {
+  "project-select": ({ value }) => { selectTask(value); renderTimerBar(); },
+  "task-select": ({ value }) => { state.taskId = value; },
+
+  "report-from": ({ value }) => setReportRange({ from: value }),
+  "report-to": ({ value }) => setReportRange({ to: value }),
+  "report-group": ({ value }) => { state.group = value; renderPage(); },
+  "report-project": ({ value }) => {
+    state.filter = value;
+    state.group = value ? "task" : "project";
+    renderPage();
+  },
+
+  "projects-sort": ({ value }) => updateProjectView({ sort: value }),
+  "projects-direction": ({ value }) => updateProjectView({ direction: value }),
+  "show-archived-tasks": ({ checked }) => { state.showArchivedTasks = checked; renderPage(); },
+
+  "csv-file": async input => {
+    const [file] = input.files;
+    if (file) await importCsv(file);
+    input.value = "";
+  }
+};
+
+document.addEventListener("change", event => CHANGES[event.target.id]?.(event.target));
+
+/* Double-clicking a project opens its report, except on its controls. */
+document.addEventListener("dblclick", event => {
+  if (event.target.closest("button, a, input, select, .menu")) return;
+  const project = event.target.closest("[data-project-id]");
+  if (project) openProjectReport(project.dataset.projectId);
+});
+
+/* ---------- Keyboard shortcuts ---------- */
+
+const SHORTCUTS = {
+  "n": () => startTimer(),
+  "s": () => stopTimer(),
+  "+": () => openEntryForm()
+};
+
+document.addEventListener("keydown", event => {
+  const shortcut = SHORTCUTS[event.key.toLowerCase()];
+  if (!shortcut || $("#dialog").open) return;
+  if (event.ctrlKey || event.metaKey || event.altKey || event.repeat || event.isComposing) return;
+  if (event.target.closest("input, select, textarea")) return;
+
+  event.preventDefault();
+  shortcut();
+});
+
+/* ---------- Settings ---------- */
+
+function renderSettings() {
+  $("[data-action=toggle-theme]").setAttribute("aria-checked", currentTheme() === "dark");
+  $$("[data-action=time-display]").forEach(button =>
+    button.setAttribute("aria-pressed", button.dataset.value === preferences.timeDisplay));
+}
+
+function toggleTheme() {
+  preferences.theme = currentTheme() === "dark" ? "light" : "dark";
+  applyTheme();
+  renderSettings();
+  if (!writePreference(STORAGE_KEYS.theme, preferences.theme)) {
+    notice("Theme changed, but your browser could not save the preference.");
+  }
+}
+
+function setTimeDisplay(value) {
+  preferences.timeDisplay = value;
+  renderSettings();
+  render();
+  if (!writePreference(STORAGE_KEYS.timeDisplay, value)) {
+    notice("Time display changed, but the preference could not be saved.");
+  }
+}
+
+/* Follows the device until a theme is chosen here. */
+deviceTheme.addEventListener("change", () => {
+  applyTheme();
+  renderSettings();
+});
+
+/* ---------- Clock ---------- */
+
+setInterval(() => {
+  tickTimerBar();
+  if (document.hidden || state.page !== "timer") return;
+  if (db.running) tickTimerPage();
+  if (state.view === "calendar") moveNowLine();
+}, 1000);
+
+/* Refresh totals after returning to the tab. */
+document.addEventListener("visibilitychange", () => {
+  if (!document.hidden && !$("#dialog").open) render();
+});
+
+renderSettings();
+render();
