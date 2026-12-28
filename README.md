@@ -42,7 +42,19 @@ The timer bar stays at the top of every page:
 
 Only one timer can run at a time. The task and project are locked while it runs.
 
+To record what you worked on, type in **Add a note** beside the task. You can write the note before you start or while the timer runs. Pressing **Enter** in the note starts the timer.
+
 You can also start a task using the play button beside it in the Projects grid or on a previous entry in the list view. This creates a new session rather than extending the old one.
+
+### Fix a running timer
+
+Open the **⋮** menu beside the clock while a timer runs:
+
+- **Edit start time:** for when you started late or early. You can also click the running entry in the calendar or its pencil button in the list.
+- **Stop at an earlier time:** for when you forgot to stop. Choose when the work ended.
+- **Discard timer:** removes the timer without saving an entry. It asks first.
+
+After 4 hours, Tempo asks whether you forgot to stop the timer. **Keep running** hides the reminder for another 4 hours.
 
 A running timer is saved using its start timestamp. If browser storage is available, reopening the same app in the same browser lets it continue calculating elapsed time.
 
@@ -63,7 +75,8 @@ Click **+ Past time** in the timer bar to record work you have already completed
 1. Choose a project.
 2. Select an existing task or choose **+ Create a new task**.
 3. Enter the start and end dates and times.
-4. Click **Add time**.
+4. Add a note if you want one.
+5. Click **Add time**.
 
 Manual entries:
 
@@ -92,7 +105,7 @@ Use **+ Past time** for keyboard entry or sessions spanning midnight. Calendar d
 - **Calendar:** click an entry to edit it.
 - **List:** use the pencil button to edit an entry, or the trash button to delete it.
 
-You can change an entry's project, task, start, and end. Entries can be moved to archived projects or tasks without restoring them. Stop a running timer before editing its entry.
+You can change an entry's project, task, start, end, and note. Entries can be moved to archived projects or tasks without restoring them. To change a running entry, see [Fix a running timer](#fix-a-running-timer).
 
 Deletion requires confirmation and cannot be undone.
 
@@ -112,6 +125,7 @@ Displays a card for each day, including:
 
 - Task and project
 - Task subcategory
+- Note, if there is one
 - Start and end times
 - Recorded duration
 - Running status
@@ -138,6 +152,13 @@ In **Projects**, click **+ New project**, then enter:
 - Project name
 - Category
 - Project color
+- Weekly goal, if you want one
+
+### Set a weekly goal
+
+Enter a number of hours, such as `6` or `7.5`, under **Weekly goal** when you create or edit a project. The project then shows a progress bar, such as "4h 10m of 6h this week", in both the grid and list views.
+
+Weeks start on Monday, and the running timer counts. Clear the field to remove the goal. Archived projects do not show their goal.
 
 ### Create a task
 
@@ -149,7 +170,7 @@ Each task belongs to a project and has a name and optional subcategory.
 
 In **Projects**, open the **⋮** menu beside the project or task and select **Edit**.
 
-- Projects: edit name, category, and color.
+- Projects: edit name, category, color, and weekly goal.
 - Tasks: edit name and subcategory.
 
 Tasks are shown in grid view only.
@@ -161,7 +182,7 @@ Changes appear in historical entries and reports because entries remain linked t
 Switch between **Grid** and **List** in the Projects tab.
 
 - **Grid:** project cards with tasks and task actions.
-- **List:** project name, category, all-time tracked time, and project actions.
+- **List:** project name, category, weekly goal, all-time tracked time, and project actions.
 
 Sort either view by:
 
@@ -211,7 +232,7 @@ Open **Reports** to explore tracked time.
 
 ### Filters and grouping
 
-- Choose a start and end date.
+- Pick **This week**, **Last week**, **This month**, or **Last month**, or choose a start and end date.
 - Filter to one project or include all projects.
 - Group by **project**, **subcategory**, or **task**.
 
@@ -223,6 +244,7 @@ Reports include:
 
 - Total tracked time
 - Number of projects and tasks with time in the selected range
+- A bar chart of time per day, stacked by group. Longer ranges use a bar per week, month, or year. Point at a bar, or tab to it, for its details
 - A donut chart showing each group’s share
 - A table with duration bars, time, decimal hours, and percentage share
 
@@ -230,9 +252,22 @@ Reports include a snapshot of the running timer when rendered. Entries crossing 
 
 Archived projects and tasks remain included when they match the filters.
 
-## CSV import and export
+## Backup and restore
 
 Both are under **Settings** in the sidebar.
+
+- **Back up everything** downloads one file with all of your projects, tasks, time entries, notes, goals, archive flags, running timer, and settings.
+- **Restore a backup** replaces everything in Tempo with the contents of that file. It shows what will change and asks first.
+
+Restoring cannot be undone, so back up your current data first if you may want it again. If a file is damaged or is not a Tempo backup, nothing changes.
+
+If a timer was running when you made the backup, it continues from its original start time after you restore. Use **Stop at an earlier time** to correct it.
+
+To move to another browser or device, back up in the old one and restore in the new one.
+
+## CSV import and export
+
+Both are under **Settings** in the sidebar. Use CSV to open your time in a spreadsheet, or to add entries to what you already have.
 
 ### Export
 
@@ -247,6 +282,7 @@ The export includes:
 - Start and end timestamps in local time
 - Duration in seconds and decimal hours
 - Entry status
+- Note
 
 If a timer is running, it is included as a **Running snapshot**. Exporting does not stop it.
 
@@ -257,17 +293,17 @@ CSV files can be opened in spreadsheet tools such as Excel or Google Sheets.
 **Import CSV** reads files in Tempo's own export format, up to 10 MB. It shows a summary to confirm before anything changes.
 
 - **Required columns:** `Project`, `Task`, `Start UTC`, `End UTC`
-- **Optional columns:** `Project ID`, `Category`, `Project Color`, `Task ID`, `Subcategory`, `Status`
+- **Optional columns:** `Project ID`, `Category`, `Project Color`, `Task ID`, `Subcategory`, `Status`, `Note`
 
 Timestamps must be ISO format with a timezone, such as `2026-01-20T14:30:00.000Z`.
 
 - Projects and tasks are matched by ID, then by name. Missing ones are created.
 - Existing projects and tasks are not overwritten.
-- Entries you already have are skipped.
+- Entries you already have are skipped, even if their note is different.
 - Running snapshots become completed entries.
 - If any row is invalid, nothing is imported.
 
-> **A CSV is not a complete workspace backup.** It does not include projects or tasks without time entries, archive flags, or app preferences.
+> **A CSV is not a complete workspace backup.** It does not include projects or tasks without time entries, weekly goals, archive flags, or app preferences. Use **Back up everything** for that.
 
 ## Settings
 
@@ -276,10 +312,11 @@ Open **Settings** at the bottom of the sidebar.
 - **Dark mode:** follows your device’s theme until you change it here.
 - **Color theme:** Plum (the default), Ocean, Forest, Sunset, Indigo, or Graphite. Each one works in light and dark mode.
 - **Time format:** 12-hour or 24-hour. The default is 24-hour.
+- **Back up everything** and **Restore a backup**
 - **Import CSV** and **Export CSV**
 - A list of keyboard shortcuts
 
-These choices are saved in the browser and do not affect your data, project colors, or running timer.
+The display choices are saved in the browser and do not affect your data, project colors, or running timer.
 
 ## Data storage and privacy
 
@@ -289,7 +326,7 @@ Browser storage keys:
 
 | Key | Contents |
 |---|---|
-| `tempo-complete-v1` | Projects, tasks, entries, archive flags, and running timer |
+| `tempo-complete-v1` | Projects, tasks, entries, notes, goals, archive flags, and running timer |
 | `tempo-project-view-v1` | Projects view and sorting preferences |
 | `tempo-theme-v1` | Light/dark preference |
 | `tempo-palette-v1` | Color theme |
@@ -304,7 +341,7 @@ Browser storage keys:
 - Moving or renaming `index.html` or its folder may affect access to previously saved data.
 - Multiple open copies are not coordinated; use one active tab to avoid conflicting saves.
 
-Export important records regularly.
+Back up regularly.
 
 ## Technical overview
 
@@ -319,12 +356,13 @@ Tempo is plain HTML, CSS, and JavaScript. There are no package dependencies or b
 | `js/store.js` | Workspace data, lookups, and screen state |
 | `js/components.js` | Shared buttons, tabs, and menus |
 | `js/dialogs.js` | Project, task, and time entry forms |
-| `js/timer.js` | Timer bar, start, and stop |
+| `js/timer.js` | Timer bar, start, stop, and the forgotten timer reminder |
 | `js/views/calendar.js` | Calendar and drag-to-add |
 | `js/views/timer-page.js` | Timer page, list, and timesheet |
 | `js/views/reports.js` | Reports |
-| `js/views/projects.js` | Projects, sorting, and archiving |
+| `js/views/projects.js` | Projects, goals, sorting, and archiving |
 | `js/csv.js` | CSV import and export |
+| `js/backup.js` | Full backup and restore |
 | `js/app.js` | Rendering, events, shortcuts, and startup |
 
 When changing the code:
@@ -333,6 +371,7 @@ When changing the code:
 - To add a button, give it a `data-action` and add a matching entry to `ACTIONS` in `js/app.js`.
 - To add a color theme, add a `[data-palette]` rule beside the others in `css/styles.css` and its name to `PALETTES` in `js/preferences.js`. It then appears in Settings.
 - Pass anything the user typed through `escapeHtml()` before adding it to the page.
+- If you save a new field, add it to the checks in `js/backup.js` so damaged backups are caught.
 - Do not rename the storage keys in `js/preferences.js`. Existing data is saved under them.
 
 For a consistent local web address, you can optionally serve the folder with Python:
@@ -352,7 +391,7 @@ Data stored under that address is separate from data saved when opening the HTML
 ## Current limitations
 
 - No accounts, cloud sync, or collaboration.
-- No full workspace backup/restore. CSV files cover time entries only.
+- Backups are manual. Tempo does not make them for you.
 - Calendar entries cannot be moved or resized by dragging. Click one to change its times.
 - While a timer runs, the clock, week total, and calendar day totals update every second. Other totals and charts refresh when their view is rendered or when you return to the browser tab.
 - The calendar uses a fixed 24-hour layout; daylight-saving transitions may not be represented accurately on the timeline.
@@ -382,4 +421,4 @@ Check the selected date range and project filter. For older entries, opening a p
 
 ### A storage warning appears
 
-The browser may be blocking storage or may have reached its storage limit. Export your entries before closing the page; changes may not persist.
+The browser may be blocking storage or may have reached its storage limit. Back up everything before closing the page; changes may not persist.

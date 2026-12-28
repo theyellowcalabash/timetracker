@@ -45,18 +45,19 @@ function writePreference(key, value) {
 const oneOf = (allowed, value, fallback) =>
   allowed.includes(value) ? value : fallback;
 
+/* Anything missing or unknown falls back to the defaults. */
+const projectViewFrom = saved => ({
+  view: oneOf(["grid", "list"], saved?.view, "grid"),
+  sort: oneOf(["name", "category", "recent"], saved?.sort, "name"),
+  direction: oneOf(["asc", "desc"], saved?.direction, "asc")
+});
+
 function readProjectView() {
-  let saved = null;
   try {
-    saved = JSON.parse(readPreference(STORAGE_KEYS.projectView));
+    return projectViewFrom(JSON.parse(readPreference(STORAGE_KEYS.projectView)));
   } catch {
-    // Unreadable settings fall back to the defaults below.
+    return projectViewFrom(null);
   }
-  return {
-    view: oneOf(["grid", "list"], saved?.view, "grid"),
-    sort: oneOf(["name", "category", "recent"], saved?.sort, "name"),
-    direction: oneOf(["asc", "desc"], saved?.direction, "asc")
-  };
 }
 
 const preferences = {

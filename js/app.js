@@ -32,9 +32,12 @@ const ACTIONS = {
   /* Timer and entries */
   "start": ({ id }) => startTimer(id),
   "stop": stopTimer,
+  "edit-running": openRunningForm,
+  "stop-earlier": openStopForm,
+  "discard-timer": discardTimer,
+  "keep-running": keepRunning,
   "add-entry": () => openEntryForm(),
   "edit-entry": ({ id }) => editEntry(id),
-  "edit-running": () => notice("Stop the running timer before editing this entry."),
   "delete-entry": ({ id }) => deleteEntry(id),
 
   /* Projects and tasks */
@@ -47,10 +50,15 @@ const ACTIONS = {
   "project-status": ({ value }) => { state.projectStatus = value; renderPage(); },
   "projects-view": ({ value }) => updateProjectView({ view: value }),
 
+  /* Reports */
+  "report-range": ({ value }) => setReportRange(REPORT_RANGES[value].days()),
+
   /* Settings */
   "toggle-theme": toggleTheme,
   "palette": ({ value }) => setPalette(value),
   "time-display": ({ value }) => setTimeDisplay(value),
+  "back-up": downloadBackup,
+  "restore-backup": () => $("#backup-file").click(),
   "import-csv": () => $("#csv-file").click(),
   "export-csv": exportCsv,
 
@@ -89,14 +97,30 @@ const CHANGES = {
   "projects-direction": ({ value }) => updateProjectView({ direction: value }),
   "show-archived-tasks": ({ checked }) => { state.showArchivedTasks = checked; renderPage(); },
 
-  "csv-file": async input => {
-    const [file] = input.files;
-    if (file) await importCsv(file);
-    input.value = "";
-  }
+  "csv-file": input => readChosenFile(input, importCsv),
+  "backup-file": input => readChosenFile(input, restoreBackup)
 };
 
+/* Cleared afterwards, so choosing the same file again still works. */
+async function readChosenFile(input, read) {
+  const [file] = input.files;
+  if (file) await read(file);
+  input.value = "";
+}
+
 document.addEventListener("change", event => CHANGES[event.target.id]?.(event.target));
+
+document.addEventListener("input", event => {
+  if (event.target.id === "timer-note") setTimerNote(event.target.value);
+});
+
+/* Enter in the note starts the timer. Leaving the field frees the shortcuts. */
+document.addEventListener("keydown", event => {
+  if (event.target.id !== "timer-note" || event.key !== "Enter" || event.isComposing) return;
+  event.preventDefault();
+  event.target.blur();
+  if (!db.running) startTimer();
+});
 
 /* Double-clicking a project opens its report, except on its controls. */
 document.addEventListener("dblclick", event => {

@@ -434,17 +434,17 @@ nav button[aria-current="page"] .icon { color: var(--accent); }
   background: var(--surface);
   box-shadow: var(--shadow);
 }
-.scroll { overflow-x: auto; }
+.scroll { position: relative; overflow-x: auto; }   /* Relative, to clip visually hidden headings */
 .empty { padding: 56px 20px; color: var(--muted); text-align: center; }
 
 /* =========================================================
    Timer bar
    ========================================================= */
 
+.timer-area { position: sticky; top: 0; z-index: 20; }
+
 .timer-bar {
-  position: sticky;
-  top: 0;
-  z-index: 20;
+  position: relative;
   display: flex;
   align-items: center;
   gap: 10px;
@@ -459,6 +459,9 @@ nav button[aria-current="page"] .icon { color: var(--accent); }
 .timer-bar select:disabled { opacity: 1; cursor: default; }   /* Shows the running task */
 .timer-bar select:disabled::picker-icon { display: none; }
 .timer-bar .task-select { flex: 1; font-size: 17px; font-weight: 600; }
+
+.timer-bar .timer-note { flex: 1; border-color: transparent; background: none; }
+.timer-bar .timer-note:hover, .timer-bar .timer-note:focus { background: var(--sunken); }
 
 .project-select { display: inline-flex; align-items: center; max-width: 260px; }
 .project-select .dot { margin-right: -4px; }
@@ -500,6 +503,19 @@ nav button[aria-current="page"] .icon { color: var(--accent); }
 }
 @keyframes sweep { to { background-position: -200% 0; } }
 
+.timer-warning {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 10px;
+  padding: 10px 28px;
+  border-bottom: 1px solid var(--line);
+  background: var(--accent-soft);
+  font-weight: 500;
+}
+.timer-warning span { margin-right: auto; }
+.timer-warning div { display: flex; flex-wrap: wrap; gap: 8px; }
+
 /* =========================================================
    Timer page
    ========================================================= */
@@ -533,6 +549,8 @@ nav button[aria-current="page"] .icon { color: var(--accent); }
 
 .entry-name { flex: 1; min-width: 0; overflow-wrap: anywhere; }
 .entry-name > strong { margin-right: 8px; font-weight: 600; }
+.entry-note { font-size: 13px; }
+.entry-note:empty { display: none; }
 .entry-project { display: inline-flex; align-items: baseline; }
 .entry-project small { margin-left: 8px; }
 .entry-times { color: var(--muted); font-variant-numeric: tabular-nums; white-space: nowrap; }
@@ -645,6 +663,8 @@ tbody th { font-weight: 500; }
   text-overflow: ellipsis;
 }
 .calendar-event strong { padding-top: 4px; font-size: 12px; }
+.calendar-event .event-note:empty { display: none; }
+@container (height < 80px) { .event-note:not(:empty) + span { display: none; } }   /* The color shows the project */
 @container (height < 50px) { .calendar-event span { display: none; } }
 @container (height < 22px) { .calendar-event strong { padding-top: 0; font-size: 11px; } }
 @container (height < 14px) { .calendar-event strong { display: none; } }
@@ -697,6 +717,89 @@ tbody th { font-weight: 500; }
 .stat + .stat { border-left: 1px solid var(--line); }
 .stat span { color: var(--muted); }
 .stat strong { display: block; font-size: 26px; letter-spacing: -.02em; line-height: 1.3; }
+
+/* ---------- Time chart ---------- */
+
+.chart { padding: 18px 24px 16px; }
+.chart header { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 20px; }
+.chart-legend { display: flex; flex-wrap: wrap; gap: 4px 16px; margin-left: auto; color: var(--muted); font-size: 12px; }
+.chart-legend > span { max-width: 220px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* The margins hold the axis labels and the total on the tallest bar. */
+.chart-plot { position: relative; height: 200px; margin: 28px 0 24px 52px; }
+.chart-tick { position: absolute; inset-inline: 0; border-top: 1px solid var(--line); }
+.chart-tick span {
+  position: absolute;
+  right: calc(100% + 10px);
+  color: var(--muted);
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+  white-space: nowrap;
+  translate: 0 -50%;
+}
+
+.chart-columns { position: absolute; inset: 0; display: flex; }
+.chart-column { position: relative; flex: 1; min-width: 0; }
+.chart-label {
+  position: absolute;
+  top: calc(100% + 7px);
+  left: 50%;
+  color: var(--muted);
+  font-size: 11px;
+  line-height: 1.3;
+  white-space: nowrap;
+  translate: -50%;
+}
+
+/* The whole column responds, so short bars are easy to point at. */
+.chart-hit { position: absolute; inset: 0; display: flex; align-items: flex-end; justify-content: center; }
+.chart-hit:hover, .chart-hit:focus { background: color-mix(in srgb, var(--muted) 12%, transparent); }
+.chart-stack {
+  display: flex;
+  flex-direction: column-reverse;
+  gap: 2px;
+  width: min(24px, 100% - 2px);
+  min-height: 2px;
+  overflow: hidden;
+  border-radius: 4px 4px 0 0;
+  background: var(--surface);
+}
+.chart-stack > div { flex: 1 1 0; }
+.chart-total {
+  position: absolute;
+  padding-bottom: 4px;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.2;
+  white-space: nowrap;
+}
+
+/* Beside the bar, on whichever side has room. */
+.chart-tip {
+  position: absolute;
+  top: 0;
+  left: calc(100% + 6px);
+  z-index: 5;
+  display: none;
+  gap: 3px;
+  width: max-content;
+  max-width: min(260px, 42vw);
+  padding: 10px 12px;
+  border-radius: var(--radius-small);
+  background: var(--raised);
+  box-shadow: var(--shadow-raised);
+  font-size: 12px;
+  pointer-events: none;
+}
+.chart-column.late .chart-tip { left: auto; right: calc(100% + 6px); }
+.chart-hit:hover .chart-tip, .chart-hit:focus .chart-tip { display: grid; }
+.chart-tip strong { font-size: 16px; line-height: 1.3; }
+.chart-tip > span { display: flex; align-items: baseline; }
+.chart-tip > span > span:not(.dot) { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.chart-tip b { margin-left: 14px; font-weight: 600; }
+
+/* ---------- Breakdown ---------- */
 
 .breakdown {
   display: grid;
@@ -752,6 +855,12 @@ tbody th { font-weight: 500; }
   overflow-wrap: anywhere;
 }
 .project-link:hover { background: none; color: var(--accent-text); text-decoration: underline; }
+
+.goal { display: grid; gap: 5px; min-width: 150px; }
+.goal .badge { margin-left: 4px; }
+.goal-track { height: 6px; overflow: hidden; border-radius: 99px; background: color-mix(in srgb, var(--color) 22%, var(--surface)); }
+.goal-track > div { height: 100%; border-radius: inherit; background: var(--color); }
+.project-card .goal { margin: 0 8px 12px 0; }
 
 .task { display: flex; align-items: center; gap: 2px; padding: 7px 0; border-top: 1px solid var(--line); }
 .task > div { flex: 1; min-width: 0; overflow-wrap: anywhere; }
@@ -810,6 +919,12 @@ dialog[open] { animation: rise .18s ease-out; }
    Small screens and reduced motion
    ========================================================= */
 
+@media (max-width: 1150px) {
+  .timer-bar { flex-wrap: wrap; row-gap: 4px; }
+  .timer-bar .timer-note { order: 2; flex: 1 1 100%; }
+  .calendar { max-height: calc(100dvh - 230px); }
+}
+
 @media (max-width: 900px) {
   .breakdown { grid-template-columns: minmax(0, 1fr); justify-items: center; padding: 22px 0 8px; }
   .breakdown .scroll { width: 100%; }
@@ -825,8 +940,9 @@ dialog[open] { animation: rise .18s ease-out; }
   nav button, .settings summary { padding: 8px 10px; }
   .settings { margin: 0; }
 
-  .timer-bar { flex-wrap: wrap; gap: 4px 8px; padding: 8px 12px; }
-  .timer-bar .task-select { flex: 1 1 calc(100% - 160px); }   /* Leaves room for clock and button */
+  .timer-bar { gap: 4px 8px; padding: 8px 12px; }
+  .timer-bar .task-select { flex: 1 1 calc(100% - 200px); }   /* Leaves room for menu, clock, and button */
+  .timer-warning { padding-inline: 12px; }
   .timer-bar > .project-select { flex: 1; order: 1; }
   .timer-bar > .ghost { order: 1; }
   .project-select .dot { margin-left: 12px; }
@@ -840,6 +956,13 @@ dialog[open] { animation: rise .18s ease-out; }
   .entry-name { flex-basis: 100%; }
   .entry-actions { margin-left: auto; }
 
+  .toolbar .tabs button { padding-inline: 9px; }
+  .date-range { width: 100%; }
+  .date-range input { flex: 1; }
+
+  .chart { padding-inline: 14px; }
+  .chart-plot { margin-left: 40px; }
+  .chart-label.extra { display: none; }
   .stat { padding: 12px 14px; }
   .stat strong { font-size: 19px; }
   .bar-column { display: none; }

@@ -3,10 +3,13 @@
 /*
  * Workspace data, saved in this browser.
  *
- *   projects  { id, name, category, color, archived? }
+ *   projects  { id, name, category, color, weeklyGoal?, archived? }
  *   tasks     { id, projectId, name, subcategory, archived? }
- *   entries   { id, taskId, start, end }        timestamps in ms
- *   running   { taskId, start } or null
+ *   entries   { id, taskId, start, end, note? }
+ *   running   { taskId, start, note?, checkedAt? } or null
+ *
+ * Timestamps are in ms and weeklyGoal is in hours. checkedAt is when
+ * the user last said that a long timer should keep running.
  */
 
 function sampleWorkspace() {
@@ -113,10 +116,10 @@ const state = {
   /* Timer selection */
   projectId: "",
   taskId: "",
+  note: "",   /* Typed before starting; a running timer has its own */
 
   /* Reports */
-  from: dayKey(firstOfMonth()),
-  to: dayKey(new Date()),
+  ...monthRange(0),   /* from and to */
   group: "project",
   filter: "",
 

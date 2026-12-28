@@ -109,12 +109,13 @@ function calendarEvent({ entry, lane, laneCount }, day) {
   const height = Math.max(6, bottom - top);
 
   const length = formatDuration(entry.end - entry.start);
-  const title = `${task.name} · ${project.name} · ${entryTimes(entry)} · ${length}`;
+  const title = [task.name, entry.note, project.name, entryTimes(entry), length]
+    .filter(Boolean).join(" · ");
 
   return `
     <button type="button"
       class="calendar-event ${entry.live ? "live" : ""}"
-      aria-label="${escapeHtml(`${entry.live ? "Running entry" : "Edit entry"}: ${title}`)}"
+      aria-label="${escapeHtml(`${entry.live ? "Edit running timer" : "Edit entry"}: ${title}`)}"
       title="${escapeHtml(title)}"
       ${actionAttributes(entry.live ? "edit-running" : "edit-entry", { id: entry.id })}
       style="--color:${safeColor(project.color)};
@@ -122,6 +123,7 @@ function calendarEvent({ entry, lane, laneCount }, day) {
         left:calc(${lane / laneCount * 100}% + 2px);
         width:calc(${100 / laneCount}% - 4px)">
       <strong>${escapeHtml(task.name)}</strong>
+      <span class="event-note" ${noteAttributes(entry)}>${escapeHtml(entry.note)}</span>
       <span>${escapeHtml(project.name)}</span>
       <span>${entryTimes(entry)}</span>
       <span>${entry.live ? "Running" : length}</span>

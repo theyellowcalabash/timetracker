@@ -44,6 +44,9 @@ function tickTimerPage() {
 const entryTimes = entry =>
   `${formatTime(entry.start)} – ${entry.live ? "now" : formatTime(entry.end)}`;
 
+/* The timer bar keeps a running entry's note current while you type. */
+const noteAttributes = entry => entry.live ? "data-live-note" : "";
+
 /* ---------- List ---------- */
 
 function listView(week) {
@@ -81,7 +84,7 @@ function entryRow(entry) {
   const task = getTask(entry.taskId);
   const project = getProject(task.projectId);
 
-  const actions = entry.live ? "" : `
+  const actions = entry.live ? iconButton("edit", "Edit running timer", "edit-running") : `
     ${iconButton("play", `Start ${task.name}`, "start", { id: task.id })}
     ${iconButton("edit", "Edit time entry", "edit-entry", { id: entry.id })}
     ${iconButton("trash", "Delete time entry", "delete-entry", { id: entry.id })}`;
@@ -95,6 +98,7 @@ function entryRow(entry) {
           ${dot(project.color)}${escapeHtml(project.name)}
           <small>${escapeHtml(subcategoryName(task))}</small>
         </span>
+        <div class="entry-note" ${noteAttributes(entry)}>${escapeHtml(entry.note)}</div>
       </div>
       <span class="entry-times">${entryTimes(entry)}</span>
       <strong class="entry-duration">${formatDuration(entry.end - entry.start)}</strong>

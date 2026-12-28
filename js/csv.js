@@ -1,7 +1,7 @@
 "use strict";
 
 /*
- * CSV backup: exports every entry, and imports files in that format.
+ * CSV files: exports every entry, and imports files in that format.
  * Export always covers everything, whatever the report filters say.
  */
 
@@ -32,7 +32,8 @@ function exportRecord(entry) {
     "End Local": new Date(entry.end).toLocaleString(),
     "Duration Seconds": Math.round(ms / 1000),
     "Duration Hours": (ms / HOUR).toFixed(6),
-    "Status": entry.live ? SNAPSHOT_STATUS : "Completed"
+    "Status": entry.live ? SNAPSHOT_STATUS : "Completed",
+    "Note": entry.note || ""
   };
 }
 
@@ -61,15 +62,10 @@ function exportCsv() {
 
   if (!entries.length) return notice("There are no time entries to export yet.");
 
-  const blob = new Blob([buildCsv(entries)], { type: "text/csv;charset=utf-8;" });
-  const link = document.createElement("a");
-  link.href = URL.createObjectURL(blob);
-  link.download = `tempo-time-entries-${dayKey(new Date())}.csv`;
-  document.body.append(link);
-  link.click();
-  link.remove();
-  setTimeout(() => URL.revokeObjectURL(link.href), 1000);
-
+  downloadFile(
+    `tempo-time-entries-${dayKey(new Date())}.csv`,
+    buildCsv(entries),
+    "text/csv;charset=utf-8;");
   notice(`Exported ${entries.length} time entries.`);
 }
 
@@ -211,7 +207,9 @@ function planImport(text) {
     }
 
     knownEntries.add(key);
-    next.entries.push({ id: createId(), taskId: task.id, start, end });
+    /* Notes are a single line in the app. */
+    const note = label("Note").replace(/\s*[\r\n]+\s*/g, " ");
+    next.entries.push({ id: createId(), taskId: task.id, start, end, note });
     stats.entries++;
     if (raw("Status") === SNAPSHOT_STATUS) stats.snapshots++;
   });

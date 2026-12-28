@@ -24,6 +24,16 @@ function notice(text) {
   notice.timer = setTimeout(() => (element.textContent = ""), 4000);
 }
 
+function downloadFile(name, content, type) {
+  const link = document.createElement("a");
+  link.href = URL.createObjectURL(new Blob([content], { type }));
+  link.download = name;
+  document.body.append(link);
+  link.click();
+  link.remove();
+  setTimeout(() => URL.revokeObjectURL(link.href), 1000);
+}
+
 /* ---------- Colors ---------- */
 
 const COLORS = ["#9365cc", "#e34e94", "#37a995", "#e2a13d", "#528bce", "#d86e62"];
@@ -35,6 +45,7 @@ const safeColor = color =>
 
 const HOUR = 3600000;
 const MINUTES_PER_DAY = 1440;
+const HOURS_PER_WEEK = 168;
 
 const pad = number => String(number).padStart(2, "0");
 
@@ -61,8 +72,15 @@ function monday(value) {
 const weekDays = start =>
   Array.from({ length: 7 }, (_, index) => addDays(start, index));
 
-const firstOfMonth = (value = new Date()) =>
-  new Date(value.getFullYear(), value.getMonth(), 1);
+/* First and last day keys of a month, counted from the current one. */
+function monthRange(offset) {
+  const now = new Date();
+  const month = now.getMonth() + offset;
+  return {
+    from: dayKey(new Date(now.getFullYear(), month, 1)),
+    to: dayKey(new Date(now.getFullYear(), month + 1, 0))
+  };
+}
 
 /* Minutes since local midnight, including fractional seconds. */
 function minuteOfDay(value) {
@@ -111,3 +129,7 @@ function formatDuration(ms) {
   if (seconds < 60) return `${seconds}s`;
   return `${Math.floor(seconds / 3600)}h ${pad(Math.floor(seconds / 60) % 60)}m`;
 }
+
+/* The same without empty parts, e.g. "6h", "45m", or "1h 30m". */
+const shortDuration = ms =>
+  ms > 0 ? formatDuration(ms).replace(/^0h 0?| 00m$/g, "") : "0h";

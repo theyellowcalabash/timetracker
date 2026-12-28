@@ -65,6 +65,27 @@ function suggestField({ suggestions, name, ...field }) {
     </datalist>`;
 }
 
+const noteField = value => textField({
+  label: "Note", name: "note", value, maxlength: NOTE_LENGTH, placeholder: "Optional"
+});
+
+/* Seconds are only shown for saved times; new ones use whole minutes. */
+const timeField = ({ label, name, value, seconds = false, attributes = "" }) => `
+  <label>${escapeHtml(label)}
+    <input type="datetime-local" name="${name}" required ${seconds ? 'step="1"' : ""}
+      value="${dateTimeInput(value, seconds)}" ${attributes}>
+  </label>`;
+
+/*
+ * Returns a function that reads a time field. An untouched field keeps
+ * its original timestamp, because the input can't express milliseconds,
+ * or which side of a clock change it is on.
+ */
+function timeReader(input, original) {
+  const untouched = input.value;
+  return () => input.value === untouched ? original : new Date(input.value).getTime();
+}
+
 /* ---------- Projects ---------- */
 
 /* Pass a project to edit it, or nothing to create one. */
@@ -82,17 +103,26 @@ function openProjectForm(project) {
         placeholder: "e.g. Classes",
         suggestions: db.projects.map(p => p.category)
       })}
-      <label>Color
-        <input type="color" name="color"
-          value="${safeColor(project ? project.color : COLORS[db.projects.length % COLORS.length])}">
-      </label>
+      <div class="form-columns">
+        <label>Color
+          <input type="color" name="color"
+            value="${safeColor(project ? project.color : COLORS[db.projects.length % COLORS.length])}">
+        </label>
+        ${textField({
+          label: "Weekly goal (hours)", name: "weeklyGoal", value: project?.weeklyGoal,
+          placeholder: "Optional, e.g. 6",
+          attributes: `type="number" min="0" max="${HOURS_PER_WEEK}" step="any"`
+        })}
+      </div>
       ${project ? `<p class="hint">Changes also apply to this project's past reports.</p>` : ""}`,
 
     onSubmit(values) {
       const details = {
         name: formText(values, "name"),
         category: formText(values, "category"),
-        color: safeColor(values.get("color"))
+        color: safeColor(values.get("color")),
+        /* Empty or 0 means no goal, which leaves nothing to save. */
+        weeklyGoal: Number(formText(values, "weeklyGoal")) || undefined
       };
       if (!details.name) return { error: "Please enter a project name." };
 
@@ -169,6 +199,7 @@ function openTaskForm({ task, projectId = state.projectId } = {}) {
 /* ---------- Time entries ---------- */
 
 const NEW_TASK = "__new__";
+const NOTE_LENGTH = 500;
 
 const nameWithStatus = item => item.name + (item.archived ? " (archived)" : "");
 
@@ -189,11 +220,7 @@ function openEntryForm({ entry, start, end } = {}) {
   const selectedTaskId = entry ? entry.taskId : state.taskId;
   const selectedProjectId = entry ? getTask(entry.taskId).projectId : state.projectId;
 
-  const timeField = (label, name) => `
-    <label>${label}
-      <input type="datetime-local" name="${name}" required ${entry ? 'step="1"' : ""}
-        value="${dateTimeInput(original[name], Boolean(entry))}">
-    </label>`;
+  const seconds = Boolean(entry);
 
   const form = openFormDialog({
     title: entry ? "Edit time entry" : "Add past time",
@@ -212,9 +239,10 @@ function openEntryForm({ entry, start, end } = {}) {
         ${textField({ label: "Subcategory", name: "subcategory", maxlength: 100, placeholder: "Optional" })}
       </div>
       <div class="form-columns">
-        ${timeField("Start", "start")}
-        ${timeField("End", "end")}
+        ${timeField({ label: "Start", name: "start", value: original.start, seconds })}
+        ${timeField({ label: "End", name: "end", value: original.end, seconds })}
       </div>
+      ${noteField(entry?.note)}
       <output class="form-duration"></output>`,
 
     onSubmit(values) {
@@ -238,12 +266,13 @@ function openEntryForm({ entry, start, end } = {}) {
       /* Show the week the entry landed in. */
       state.week = monday(times.start);
 
+      const details = { taskId, ...times, note: formText(values, "note") };
       if (entry) {
-        Object.assign(entry, { taskId, ...times });
+        Object.assign(entry, details);
         return { message: "Time entry updated." };
       }
 
-      db.entries.push({ id: createId(), taskId, ...times });
+      db.entries.push({ id: createId(), ...details });
       if (!db.running) selectTask(projectId, taskId);
       return { message: "Past time added." };
     }
@@ -251,23 +280,9 @@ function openEntryForm({ entry, start, end } = {}) {
 
   const { projectId: projectSelect, taskId: taskSelect, newTaskName } = form.elements;
 
-  /*
-   * An untouched field keeps its original timestamp. The input can't
-   * express milliseconds, or which side of a clock change it is on.
-   */
-  const untouched = {
-    start: form.elements.start.value,
-    end: form.elements.end.value
-  };
-
-  function readTime(name) {
-    const { value } = form.elements[name];
-    return value === untouched[name] ? original[name] : new Date(value).getTime();
-  }
-
-  function readTimes() {
-    return { start: readTime("start"), end: readTime("end") };
-  }
+  const readStart = timeReader(form.elements.start, original.start);
+  const readEnd = timeReader(form.elements.end, original.end);
+  const readTimes = () => ({ start: readStart(), end: readEnd() });
 
   function updateTasks() {
     const tasks = (entry ? tasksIn : activeTasksIn)(projectSelect.value);
@@ -302,6 +317,91 @@ function openEntryForm({ entry, start, end } = {}) {
   updateTasks();
   updateDuration();
 }
+
+/* ---------- Running timer ---------- */
+
+const runningTask = () => {
+  const task = getTask(db.running.taskId);
+  const project = getProject(task.projectId);
+  return `<p>${dot(project.color)}${escapeHtml(`${task.name} · ${project.name}`)}</p>`;
+};
+
+function openRunningForm() {
+  if (!db.running) return;
+  const { start, note } = db.running;
+
+  const form = openFormDialog({
+    title: "Edit running timer",
+    submitLabel: "Save changes",
+    fields: `
+      ${runningTask()}
+      ${timeField({ label: "Start", name: "start", value: start, seconds: true, attributes: "autofocus" })}
+      ${noteField(note)}
+      <output class="form-duration"></output>`,
+
+    onSubmit(values) {
+      const newStart = readStart();
+      if (newStart > Date.now()) return { error: "The start time cannot be in the future." };
+
+      Object.assign(db.running, { start: newStart, note: formText(values, "note") });
+      return { message: "Timer updated." };
+    }
+  });
+
+  const readStart = timeReader(form.elements.start, start);
+
+  function updateDuration() {
+    const elapsed = Date.now() - readStart();
+    $(".form-duration", form).textContent = elapsed >= 0
+      ? `${formatDuration(elapsed)} so far`
+      : "Choose a start time in the past.";
+  }
+
+  form.elements.start.addEventListener("input", updateDuration);
+  updateDuration();
+}
+
+/* For a timer that was left running after the work ended. */
+function openStopForm() {
+  if (!db.running) return;
+  const { start } = db.running;
+  const now = Date.now();
+
+  const form = openFormDialog({
+    title: "Stop at an earlier time",
+    submitLabel: "Stop timer",
+    fields: `
+      ${runningTask()}
+      <p class="hint">Started ${shortDate(start)} at ${formatTime(start)}</p>
+      ${timeField({ label: "End", name: "end", value: now, seconds: true, attributes: "autofocus" })}
+      <output class="form-duration"></output>`,
+
+    onSubmit() {
+      const end = readEnd();
+      if (!isValidEntry({ start, end })) return { error: "The end time must be after the timer started." };
+      if (end > Date.now()) return { error: "Tracked time cannot end in the future." };
+
+      finishTimer(end);
+      /* Show the week the entry landed in. */
+      state.week = monday(start);
+      return { message: "Time entry saved." };
+    }
+  });
+
+  const readEnd = timeReader(form.elements.end, now);
+
+  function updateDuration() {
+    const end = readEnd();
+    $(".form-duration", form).textContent = isValidEntry({ start, end })
+      ? formatDuration(end - start)
+      : "Choose an end time after the timer started.";
+  }
+
+  form.elements.end.addEventListener("input", updateDuration);
+  updateDuration();
+}
+
+/* ---------- Saved entries ---------- */
 
 /* Whole minutes, because the form's inputs have no seconds. */
 function defaultEntryTimes(start, end) {

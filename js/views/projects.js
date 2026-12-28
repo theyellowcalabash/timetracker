@@ -1,6 +1,6 @@
 "use strict";
 
-/* Projects page: grid or list, with sorting and archiving. */
+/* Projects page: grid or list, with goals, sorting, and archiving. */
 
 const PROJECT_VIEWS = {
   grid: { label: "Grid", icon: "grid" },
@@ -52,20 +52,46 @@ function renderProjectsPage() {
       </div>
     </div>
     ${projects.length
-      ? (view === "grid" ? projectGrid : projectTable)(projects, projectTotals())
+      ? (view === "grid" ? projectGrid : projectTable)(projects)
       : `<div class="card">${emptyState(showingArchived
           ? "No archived projects."
           : "No active projects. Create one, or restore one from Archived.")}</div>`}`;
 }
 
-/* All-time totals by project, including the running timer. */
-function projectTotals() {
+/* Returns a lookup from project to its tracked time in these entries. */
+function timeByProject(entries) {
   const totals = new Map();
-  allEntries().filter(isValidEntry).forEach(entry => {
+  entries.filter(isValidEntry).forEach(entry => {
     const projectId = getTask(entry.taskId)?.projectId;
     totals.set(projectId, (totals.get(projectId) || 0) + entry.end - entry.start);
   });
-  return totals;
+  return project => totals.get(project.id) || 0;
+}
+
+/* Both include the running timer. */
+const timeEver = () => timeByProject(allEntries());
+
+function timeThisWeek() {
+  const start = monday(new Date());
+  return timeByProject(entriesBetween(start, addDays(start, 7)));
+}
+
+/* ---------- Weekly goals ---------- */
+
+const hasGoal = project => Boolean(project.weeklyGoal) && !project.archived;
+
+function goalProgress(project, tracked) {
+  const goal = project.weeklyGoal * HOUR;
+  const percent = Math.min(100, tracked / goal * 100);
+
+  return `
+    <div class="goal" style="--color:${safeColor(project.color)}">
+      <div class="goal-track" aria-hidden="true"><div style="width:${percent}%"></div></div>
+      <small>
+        ${shortDuration(tracked)} of ${shortDuration(goal)} this week
+        ${tracked >= goal ? badge("Goal met") : ""}
+      </small>
+    </div>`;
 }
 
 /* ---------- Sorting ---------- */
@@ -115,13 +141,16 @@ const itemMenu = (kind, item) => moreMenu(`Actions for ${item.name}`, [
   }
 ]);
 
-function projectGrid(projects, totals) {
+function projectGrid(projects) {
+  const total = timeEver();
+  const week = timeThisWeek();
+
   return `<div class="project-grid">
-    ${projects.map(project => projectCard(project, totals.get(project.id) || 0)).join("")}
+    ${projects.map(project => projectCard(project, total(project), week(project))).join("")}
   </div>`;
 }
 
-function projectCard(project, total) {
+function projectCard(project, total, week) {
   /* An archived project always shows everything inside it. */
   const tasks = tasksIn(project.id).filter(task =>
     !task.archived || project.archived || state.showArchivedTasks);
@@ -137,6 +166,7 @@ function projectCard(project, total) {
         <strong title="Tracked, all time">${formatDuration(total)}</strong>
         ${itemMenu("project", project)}
       </header>
+      ${hasGoal(project) ? goalProgress(project, week) : ""}
       ${tasks.map(task => taskRow(task, project)).join("") || '<p class="muted">No tasks yet.</p>'}
       ${project.archived ? "" : `
         <button type="button" class="ghost" ${actionAttributes("new-task", { id: project.id })}>
@@ -159,7 +189,14 @@ function taskRow(task, project) {
     </div>`;
 }
 
-function projectTable(projects, totals) {
+function projectTable(projects) {
+  const total = timeEver();
+  const week = timeThisWeek();
+  const anyGoals = projects.some(hasGoal);
+
+  const goalCell = project =>
+    `<td>${hasGoal(project) ? goalProgress(project, week(project)) : '<span class="muted">–</span>'}</td>`;
+
   return `
     <div class="card scroll">
       <table class="project-table">
@@ -167,6 +204,7 @@ function projectTable(projects, totals) {
           <tr>
             <th scope="col">Project</th>
             <th scope="col">Category</th>
+            ${anyGoals ? '<th scope="col">Weekly goal</th>' : ""}
             <th scope="col" class="num">Total time</th>
             <th scope="col"><span class="visually-hidden">Actions</span></th>
           </tr>
@@ -176,7 +214,8 @@ function projectTable(projects, totals) {
             <tr data-project-id="${escapeHtml(project.id)}">
               <th scope="row">${projectLink(project)}</th>
               <td>${escapeHtml(categoryName(project))}</td>
-              <td class="num"><strong>${formatDuration(totals.get(project.id) || 0)}</strong></td>
+              ${anyGoals ? goalCell(project) : ""}
+              <td class="num"><strong>${formatDuration(total(project))}</strong></td>
               <td class="num">${itemMenu("project", project)}</td>
             </tr>`).join("")}
         </tbody>
