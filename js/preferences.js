@@ -11,7 +11,8 @@ const STORAGE_KEYS = {
   projectView: "tempo-project-view-v1",
   theme: "tempo-theme-v1",
   palette: "tempo-palette-v1",
-  timeDisplay: "tempo-time-display-v1"
+  timeDisplay: "tempo-time-display-v1",
+  focus: "tempo-focus-v1"
 };
 
 /* Color themes. Their colors are in css/styles.css. */
@@ -52,11 +53,27 @@ const projectViewFrom = saved => ({
   direction: oneOf(["asc", "desc"], saved?.direction, "asc")
 });
 
-function readProjectView() {
+/* Focus sessions: minutes of work, then of rest. No rest means no break. */
+const FOCUS_LIMITS = { work: [1, 180], rest: [0, 60] };
+
+function focusMinutes(name, value, fallback) {
+  if (!Number.isFinite(value)) return fallback;
+  const [min, max] = FOCUS_LIMITS[name];
+  return Math.max(min, Math.min(max, Math.round(value)));
+}
+
+const focusFrom = saved => ({
+  on: saved?.on === true,
+  work: focusMinutes("work", saved?.work, 25),
+  rest: focusMinutes("rest", saved?.rest, 5)
+});
+
+/* For preferences saved as JSON. from() fills in anything unusable. */
+function readJsonPreference(key, from) {
   try {
-    return projectViewFrom(JSON.parse(readPreference(STORAGE_KEYS.projectView)));
+    return from(JSON.parse(readPreference(key)));
   } catch {
-    return projectViewFrom(null);
+    return from(null);
   }
 }
 
@@ -65,7 +82,8 @@ const preferences = {
   /* Light or dark. null means "follow the device". */
   theme: oneOf(["light", "dark"], readPreference(STORAGE_KEYS.theme), null),
   timeDisplay: oneOf(["12", "24"], readPreference(STORAGE_KEYS.timeDisplay), "24"),
-  projectView: readProjectView()
+  projectView: readJsonPreference(STORAGE_KEYS.projectView, projectViewFrom),
+  focus: readJsonPreference(STORAGE_KEYS.focus, focusFrom)
 };
 
 const deviceTheme = window.matchMedia("(prefers-color-scheme: dark)");

@@ -12,6 +12,12 @@ function renderTimerPage() {
   const week = weekDays(state.week);
   const view = TIMER_VIEWS[state.view];
 
+  /* Kept across renders, so the calendar doesn't jump after a change. */
+  const calendar = $(".calendar");
+  const scroll = calendar
+    ? { left: calendar.scrollLeft, top: calendar.scrollTop }
+    : undefined;
+
   $("#content").innerHTML = `
     <h1 class="visually-hidden">Timer</h1>
     <div class="toolbar">
@@ -29,7 +35,7 @@ function renderTimerPage() {
     </div>
     ${view.render(week)}`;
 
-  view.mount?.();
+  view.mount?.(scroll);
 }
 
 const weekTotal = () =>

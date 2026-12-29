@@ -32,12 +32,16 @@ const ACTIONS = {
   /* Timer and entries */
   "start": ({ id }) => startTimer(id),
   "stop": stopTimer,
+  "pick-task": ({ id }) => pickTask(id),
+  "create-task": ({ name }) => openTaskForm({ name, startNow: Boolean(db.running) }),
+  "end-break": endBreak,
   "edit-running": openRunningForm,
   "stop-earlier": openStopForm,
   "discard-timer": discardTimer,
   "keep-running": keepRunning,
   "add-entry": () => openEntryForm(),
   "edit-entry": ({ id }) => editEntry(id),
+  "duplicate-entry": ({ id }) => duplicateEntry(id),
   "delete-entry": ({ id }) => deleteEntry(id),
 
   /* Projects and tasks */
@@ -57,6 +61,7 @@ const ACTIONS = {
   "toggle-theme": toggleTheme,
   "palette": ({ value }) => setPalette(value),
   "time-display": ({ value }) => setTimeDisplay(value),
+  "toggle-focus": toggleFocus,
   "back-up": downloadBackup,
   "restore-backup": () => $("#backup-file").click(),
   "import-csv": () => $("#csv-file").click(),
@@ -81,9 +86,6 @@ document.addEventListener("click", event => {
 
 /* Run when the control with that id changes. */
 const CHANGES = {
-  "project-select": ({ value }) => { selectTask(value); renderTimerBar(); },
-  "task-select": ({ value }) => { state.taskId = value; },
-
   "report-from": ({ value }) => setReportRange({ from: value }),
   "report-to": ({ value }) => setReportRange({ to: value }),
   "report-group": ({ value }) => { state.group = value; renderPage(); },
@@ -96,6 +98,9 @@ const CHANGES = {
   "projects-sort": ({ value }) => updateProjectView({ sort: value }),
   "projects-direction": ({ value }) => updateProjectView({ direction: value }),
   "show-archived-tasks": ({ checked }) => { state.showArchivedTasks = checked; renderPage(); },
+
+  "focus-work": ({ valueAsNumber }) => setFocusMinutes("work", valueAsNumber),
+  "focus-rest": ({ valueAsNumber }) => setFocusMinutes("rest", valueAsNumber),
 
   "csv-file": input => readChosenFile(input, importCsv),
   "backup-file": input => readChosenFile(input, restoreBackup)
@@ -134,6 +139,7 @@ document.addEventListener("dblclick", event => {
 const SHORTCUTS = {
   "n": () => startTimer(),
   "s": () => stopTimer(),
+  "/": openPicker,
   "+": () => openEntryForm()
 };
 
@@ -161,6 +167,12 @@ function renderSettings() {
   $$("[data-action=palette]").forEach(button =>
     button.setAttribute("aria-pressed", button.dataset.value === preferences.palette));
   $("#palette-name").textContent = PALETTES[preferences.palette];
+
+  const { on, work, rest } = preferences.focus;
+  $("[data-action=toggle-focus]").setAttribute("aria-checked", on);
+  $("#focus-lengths").hidden = !on;
+  $("#focus-work").value = work;
+  $("#focus-rest").value = rest;
 }
 
 function toggleTheme() {

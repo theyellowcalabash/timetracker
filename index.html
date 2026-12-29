@@ -46,6 +46,14 @@
               <button type="button" data-action="time-display" data-value="24">24h</button>
             </div>
           </div>
+          <button type="button" class="setting" role="switch" data-action="toggle-focus">
+            Focus sessions<span class="switch"></span>
+          </button>
+          <div class="setting focus-lengths" id="focus-lengths" hidden>
+            <label>Work <input type="number" id="focus-work" min="1" max="180"></label>
+            <label>Break <input type="number" id="focus-rest" min="0" max="60"></label>
+            <span class="muted">min</span>
+          </div>
           <hr>
           <button type="button" class="menu-item" data-action="back-up">
             <svg class="icon" aria-hidden="true"><use href="#icon-backup"></use></svg>Back up everything
@@ -61,6 +69,7 @@
           </button>
           <hr>
           <dl class="shortcuts">
+            <div><dt>Find a task</dt><dd><kbd>/</kbd></dd></div>
             <div><dt>Start timer</dt><dd><kbd>N</kbd></dd></div>
             <div><dt>Stop timer</dt><dd><kbd>S</kbd></dd></div>
             <div><dt>Add past time</dt><dd><kbd>+</kbd></dd></div>
@@ -79,6 +88,7 @@
             <div>
               <button type="button" class="primary" data-action="stop-earlier">Stop at an earlier time</button>
               <button type="button" data-action="keep-running">Keep running</button>
+              <button type="button" data-action="discard-timer">Discard</button>
             </div>
           </div>
         </div>
@@ -105,6 +115,7 @@
     <symbol id="icon-left" viewBox="0 0 24 24"><path d="M14.5 6l-6 6 6 6"/></symbol>
     <symbol id="icon-right" viewBox="0 0 24 24"><path d="M9.5 6l6 6-6 6"/></symbol>
     <symbol id="icon-edit" viewBox="0 0 24 24"><path d="M4 20h4L19.5 8.5l-4-4L4 16zM13 7l4 4"/></symbol>
+    <symbol id="icon-copy" viewBox="0 0 24 24"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M15 9V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v7a2 2 0 0 0 2 2h3"/></symbol>
     <symbol id="icon-trash" viewBox="0 0 24 24"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></symbol>
     <symbol id="icon-more" viewBox="0 0 24 24"><g fill="currentColor"><circle cx="12" cy="5.5" r=".8"/><circle cx="12" cy="12" r=".8"/><circle cx="12" cy="18.5" r=".8"/></g></symbol>
     <symbol id="icon-close" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
@@ -123,8 +134,11 @@
   <script src="js/store.js"></script>
   <script src="js/components.js"></script>
   <script src="js/dialogs.js"></script>
+  <script src="js/picker.js"></script>
+  <script src="js/focus.js"></script>
   <script src="js/timer.js"></script>
   <script src="js/views/calendar.js"></script>
+  <script src="js/views/calendar-drag.js"></script>
   <script src="js/views/timer-page.js"></script>
   <script src="js/views/reports.js"></script>
   <script src="js/views/projects.js"></script>

@@ -36,15 +36,35 @@ Each project has a customizable color, used throughout the app.
 
 The timer bar stays at the top of every page:
 
-1. Select a **task**, and a **project** if you want a different one. Click **+ Task** to create a new task.
+1. Click the **task name** and pick a task. See [Find a task](#find-a-task).
 2. Press the **play** button.
 3. Press **stop** when finished.
-
-Only one timer can run at a time. The task and project are locked while it runs.
 
 To record what you worked on, type in **Add a note** beside the task. You can write the note before you start or while the timer runs. Pressing **Enter** in the note starts the timer.
 
 You can also start a task using the play button beside it in the Projects grid or on a previous entry in the list view. This creates a new session rather than extending the old one.
+
+### Find a task
+
+Click the task name in the timer bar, or press **/**, then type part of a task, subcategory, project, or category. Use the arrow keys and **Enter**, or click a result. Recently tracked tasks come first.
+
+If nothing matches, choose **Create** to make a new task with that name. **+ Task** also creates one.
+
+### Switch tasks
+
+Only one timer runs at a time, but you don't need to stop it first. Pick another task, or press play on one, and Tempo saves the current entry and starts the new one at the same moment. Click **Undo** in the message if you didn't mean to.
+
+### Focus sessions
+
+Turn on **Focus sessions** in **Settings** to work in timed blocks. The default is 25 minutes of work and a 5-minute break, and you can change both. Set the break to `0` for none.
+
+- Pressing play starts a countdown, which also shows in the browser tab.
+- At zero, Tempo plays a chime, saves the entry, and counts down your break. **Skip break** ends it early.
+- Stopping early saves the time so far, without a break.
+- Switching tasks keeps the same countdown.
+- Turning focus sessions off partway leaves a normal timer running.
+
+If the tab is closed when time runs out, the entry is saved with the correct end time when you next open Tempo.
 
 ### Fix a running timer
 
@@ -54,7 +74,7 @@ Open the **⋮** menu beside the clock while a timer runs:
 - **Stop at an earlier time:** for when you forgot to stop. Choose when the work ended.
 - **Discard timer:** removes the timer without saving an entry. It asks first.
 
-After 4 hours, Tempo asks whether you forgot to stop the timer. **Keep running** hides the reminder for another 4 hours.
+After 4 hours, Tempo asks whether you forgot to stop the timer. You can stop it at an earlier time, discard it, or choose **Keep running**, which hides the reminder for another 4 hours. Focus sessions stop by themselves, so they don't show it.
 
 A running timer is saved using its start timestamp. If browser storage is available, reopening the same app in the same browser lets it continue calculating elapsed time.
 
@@ -62,6 +82,7 @@ A running timer is saved using its start timestamp. If browser storage is availa
 
 | Shortcut | Action |
 |---|---|
+| **/** | Find a task |
 | **N** | Start the selected task |
 | **S** | Stop the running timer |
 | **+** | Add past time |
@@ -98,11 +119,29 @@ Overlapping entries are counted separately in totals.
 
 Selections snap to **15-minute intervals**. The dialog allows more precise times.
 
-Use **+ Past time** for keyboard entry or sessions spanning midnight. Calendar dragging creates entries; it does not move or resize existing entries.
+Use **+ Past time** for keyboard entry or sessions spanning midnight.
+
+### Move, resize, or duplicate an entry
+
+In the calendar:
+
+| To | Do this |
+|---|---|
+| **Move** an entry | Drag it to another time or day |
+| **Resize** an entry | Drag its top or bottom edge |
+| **Duplicate** an entry | Drag the copy icon that appears when you point at it, or hold **Ctrl** (**Option** on a Mac) while dragging the entry |
+
+Duplicating is useful for anything that repeats, such as a class. Drag Monday's lecture to Wednesday, and the copy keeps its time of day, length, task, and note.
+
+- Dragging moves in 15-minute steps. Dragging straight sideways keeps the exact time.
+- Press **Escape** to cancel a drag, or click **Undo** afterward.
+- To copy to another week, click the copy icon, or click the entry and choose **Duplicate**. Then change the start date, and the end follows. This also works on touch screens.
+- Entries cannot end in the future, so a class can only be copied to a day once it is over.
+- To duplicate an entry from an archived task or project, restore it first.
 
 ### Edit or delete an entry
 
-- **Calendar:** click an entry to edit it.
+- **Calendar:** click an entry to edit it, or drag it as described above.
 - **List:** use the pencil button to edit an entry, or the trash button to delete it.
 
 You can change an entry's project, task, start, end, and note. Entries can be moved to archived projects or tasks without restoring them. To change a running entry, see [Fix a running timer](#fix-a-running-timer).
@@ -117,7 +156,7 @@ Use the week navigation arrows to browse your history. **Today** returns to the 
 
 Displays a weekly hourly timeline with project-colored entries, each day's total, and a line at the current time. Overlapping sessions appear in separate lanes.
 
-Drag within a day to add historical time, or click an entry to edit it.
+Drag within a day to add historical time. Drag an entry to move it, its edge to resize it, or its copy icon to duplicate it. Click an entry to edit it.
 
 ### List
 
@@ -211,7 +250,7 @@ In **Projects**, choose **⋮ → Archive** on the project.
 Archived projects:
 
 - Are hidden from the default Active projects view.
-- Are excluded from timer and manual-entry project selectors.
+- Are excluded from the task search and the manual-entry project list.
 - Remain available in historical reports and CSV exports.
 
 Open **Projects → Archived** to view them. Choose **⋮ → Restore** to make one active again.
@@ -312,11 +351,12 @@ Open **Settings** at the bottom of the sidebar.
 - **Dark mode:** follows your device’s theme until you change it here.
 - **Color theme:** Plum (the default), Ocean, Forest, Sunset, Indigo, or Graphite. Each one works in light and dark mode.
 - **Time format:** 12-hour or 24-hour. The default is 24-hour.
+- **Focus sessions:** off by default. Turn them on to set the length of your work and breaks.
 - **Back up everything** and **Restore a backup**
 - **Import CSV** and **Export CSV**
 - A list of keyboard shortcuts
 
-The display choices are saved in the browser and do not affect your data, project colors, or running timer.
+These choices are saved in the browser and do not affect your recorded time or project colors.
 
 ## Data storage and privacy
 
@@ -331,6 +371,7 @@ Browser storage keys:
 | `tempo-theme-v1` | Light/dark preference |
 | `tempo-palette-v1` | Color theme |
 | `tempo-time-display-v1` | 12-hour/24-hour preference |
+| `tempo-focus-v1` | Focus session settings |
 
 ### Important storage limitations
 
@@ -339,7 +380,7 @@ Browser storage keys:
 - Private browsing may discard data when the session ends.
 - Storage behavior for directly opened `file://` pages varies by browser.
 - Moving or renaming `index.html` or its folder may affect access to previously saved data.
-- Multiple open copies are not coordinated; use one active tab to avoid conflicting saves.
+- Tabs open in the same browser pick up each other's saved time. A break countdown only shows in the tab where the focus session ended.
 
 Back up regularly.
 
@@ -351,13 +392,16 @@ Tempo is plain HTML, CSS, and JavaScript. There are no package dependencies or b
 |---|---|
 | `index.html` | Page structure and icons |
 | `css/styles.css` | All styling. Color themes are at the top |
-| `js/preferences.js` | Dark mode, color theme, time format, and saved view settings |
+| `js/preferences.js` | Dark mode, color theme, time format, focus lengths, and saved view settings |
 | `js/utils.js` | DOM helpers, dates, and formatting |
-| `js/store.js` | Workspace data, lookups, and screen state |
+| `js/store.js` | Workspace data, undo, lookups, and screen state |
 | `js/components.js` | Shared buttons, tabs, and menus |
 | `js/dialogs.js` | Project, task, and time entry forms |
-| `js/timer.js` | Timer bar, start, stop, and the forgotten timer reminder |
-| `js/views/calendar.js` | Calendar and drag-to-add |
+| `js/picker.js` | Task search in the timer bar |
+| `js/focus.js` | Focus sessions, breaks, and the chime |
+| `js/timer.js` | Timer bar, start, stop, switching, and the forgotten timer reminder |
+| `js/views/calendar.js` | Calendar layout |
+| `js/views/calendar-drag.js` | Dragging to add, move, resize, and duplicate |
 | `js/views/timer-page.js` | Timer page, list, and timesheet |
 | `js/views/reports.js` | Reports |
 | `js/views/projects.js` | Projects, goals, sorting, and archiving |
@@ -371,6 +415,7 @@ When changing the code:
 - To add a button, give it a `data-action` and add a matching entry to `ACTIONS` in `js/app.js`.
 - To add a color theme, add a `[data-palette]` rule beside the others in `css/styles.css` and its name to `PALETTES` in `js/preferences.js`. It then appears in Settings.
 - Pass anything the user typed through `escapeHtml()` before adding it to the page.
+- To make a change that can be undone, wrap it in `changeWithUndo()` from `js/store.js`.
 - If you save a new field, add it to the checks in `js/backup.js` so damaged backups are caught.
 - Do not rename the storage keys in `js/preferences.js`. Existing data is saved under them.
 
@@ -392,7 +437,8 @@ Data stored under that address is separate from data saved when opening the HTML
 
 - No accounts, cloud sync, or collaboration.
 - Backups are manual. Tempo does not make them for you.
-- Calendar entries cannot be moved or resized by dragging. Click one to change its times.
+- Browsers slow down background tabs, so the focus chime can be up to a minute late. The saved time is still exact. After reloading the page partway through a session, the chime may not play.
+- Dragging works within the week on screen, and the running entry cannot be dragged.
 - While a timer runs, the clock, week total, and calendar day totals update every second. Other totals and charts refresh when their view is rendered or when you return to the browser tab.
 - The calendar uses a fixed 24-hour layout; daylight-saving transitions may not be represented accurately on the timeline.
 

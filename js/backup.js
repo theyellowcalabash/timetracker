@@ -41,7 +41,8 @@ const ITEM_CHECKS = {
   entries: { id: isId, taskId: isId, start: isTime, end: isTime, note: optional(isText) }
 };
 const RUNNING_CHECKS = {
-  taskId: isId, start: isTime, note: optional(isText), checkedAt: optional(isTime)
+  taskId: isId, start: isTime, note: optional(isText),
+  checkedAt: optional(isTime), focusEnd: optional(isTime)
 };
 
 function checkItem(item, checks, label) {
@@ -110,12 +111,14 @@ function restorePreferences(saved) {
   preferences.theme = oneOf(["light", "dark", null], saved?.theme, preferences.theme);
   preferences.timeDisplay = oneOf(["12", "24"], saved?.timeDisplay, preferences.timeDisplay);
   preferences.projectView = projectViewFrom(saved?.projectView);
+  preferences.focus = focusFrom({ ...preferences.focus, ...saved?.focus });
 
   writePreference(STORAGE_KEYS.palette, preferences.palette);
   /* No theme is saved as "null", which is read back as "follow the device". */
   writePreference(STORAGE_KEYS.theme, preferences.theme);
   writePreference(STORAGE_KEYS.timeDisplay, preferences.timeDisplay);
   writePreference(STORAGE_KEYS.projectView, JSON.stringify(preferences.projectView));
+  writePreference(STORAGE_KEYS.focus, JSON.stringify(preferences.focus));
 
   applyTheme();
   renderSettings();
@@ -134,7 +137,7 @@ async function restoreBackup(file) {
     if (db.running && !getTask(db.running.taskId)) db.running = null;
 
     /* The report filter may point at a project that is gone. */
-    Object.assign(state, { note: "", filter: "", group: "project" });
+    Object.assign(state, { note: "", breakEnd: null, filter: "", group: "project" });
     restorePreferences(backup.preferences);
     render();
     notice("Backup restored.");

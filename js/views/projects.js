@@ -96,27 +96,14 @@ function goalProgress(project, tracked) {
 
 /* ---------- Sorting ---------- */
 
-const nameCollator = new Intl.Collator(undefined, { sensitivity: "base", numeric: true });
-const byName = (a, b) => nameCollator.compare(a.name, b.name);
 const byCategory = (a, b) =>
   nameCollator.compare(categoryName(a), categoryName(b)) || byName(a, b);
 
-/* Running project first, then newest; never tracked goes last. */
-function byRecent() {
-  const lastTracked = new Map();
-  allEntries().filter(isValidEntry).forEach(entry => {
-    const projectId = getTask(entry.taskId)?.projectId;
-    lastTracked.set(projectId, Math.max(lastTracked.get(projectId) ?? 0, entry.end));
-  });
-  if (db.running) lastTracked.set(getTask(db.running.taskId).projectId, Infinity);
-
-  const recency = project => lastTracked.get(project.id) ?? 0;
-  return (a, b) => recency(b) - recency(a) || byName(a, b);
-}
-
 function sortProjects(projects) {
   const { sort, direction } = preferences.projectView;
-  if (sort === "recent") return [...projects].sort(byRecent());
+  if (sort === "recent") {
+    return [...projects].sort(byLastTracked(entry => getTask(entry.taskId)?.projectId));
+  }
 
   const compare = sort === "category" ? byCategory : byName;
   const sign = direction === "asc" ? 1 : -1;

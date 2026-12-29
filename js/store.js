@@ -6,10 +6,11 @@
  *   projects  { id, name, category, color, weeklyGoal?, archived? }
  *   tasks     { id, projectId, name, subcategory, archived? }
  *   entries   { id, taskId, start, end, note? }
- *   running   { taskId, start, note?, checkedAt? } or null
+ *   running   { taskId, start, note?, checkedAt?, focusEnd? } or null
  *
  * Timestamps are in ms and weeklyGoal is in hours. checkedAt is when
- * the user last said that a long timer should keep running.
+ * the user last said that a long timer should keep running. focusEnd is
+ * when a focus session stops by itself.
  */
 
 function sampleWorkspace() {
@@ -46,6 +47,7 @@ function loadWorkspace() {
 
 /* Returns whether the save succeeded. */
 function save() {
+  expireUndo();
   try {
     localStorage.setItem(STORAGE_KEYS.workspace, JSON.stringify(db));
     return true;
@@ -56,6 +58,30 @@ function save() {
 }
 
 let db = loadWorkspace();
+
+/* Makes a change, then offers to undo it until the next one. */
+function changeWithUndo(message, change) {
+  const before = structuredClone(db);
+  change();
+  const saved = save();
+  render();
+  if (!saved) return;
+
+  notice(message, () => {
+    db = before;
+    save();
+    render();
+    notice("Undone.");
+  });
+}
+
+/* Another tab saved: use its data, so this tab never saves over it. */
+window.addEventListener("storage", event => {
+  if (event.key !== STORAGE_KEYS.workspace || !event.newValue) return;
+  expireUndo();
+  db = loadWorkspace();
+  render();
+});
 
 /* ---------- Lookups ---------- */
 
@@ -80,10 +106,13 @@ if (db.running && !getTask(db.running.taskId)) db.running = null;
 
 /* ---------- Time entries ---------- */
 
+/* A focus session's time never runs past its planned end. */
+const runningEnd = (now = Date.now()) => Math.min(now, db.running.focusEnd ?? now);
+
 /* Completed entries, plus a snapshot of the running timer. */
 function allEntries() {
   if (!db.running) return [...db.entries];
-  return [...db.entries, { ...db.running, id: "running", end: Date.now(), live: true }];
+  return [...db.entries, { ...db.running, id: "running", end: runningEnd(), live: true }];
 }
 
 /* Entries overlapping a range, clipped to it. */
@@ -106,6 +135,25 @@ const totalTime = entries =>
 const isValidEntry = ({ start, end }) =>
   Number.isFinite(start) && Number.isFinite(end) && end > start;
 
+/* ---------- Sorting ---------- */
+
+const nameCollator = new Intl.Collator(undefined, { sensitivity: "base", numeric: true });
+const byName = (a, b) => nameCollator.compare(a.name, b.name);
+
+/*
+ * Running first, then newest; never tracked goes last. idOf(entry)
+ * returns the ID of the project or task that the entry counts toward.
+ */
+function byLastTracked(idOf) {
+  const lastTracked = new Map();
+  allEntries().filter(isValidEntry).forEach(entry =>
+    lastTracked.set(idOf(entry), Math.max(lastTracked.get(idOf(entry)) ?? 0, entry.end)));
+  if (db.running) lastTracked.set(idOf(db.running), Infinity);
+
+  const recency = item => lastTracked.get(item.id) ?? 0;
+  return (a, b) => recency(b) - recency(a) || byName(a, b);
+}
+
 /* ---------- Screen state (not saved) ---------- */
 
 const state = {
@@ -117,6 +165,7 @@ const state = {
   projectId: "",
   taskId: "",
   note: "",   /* Typed before starting; a running timer has its own */
+  breakEnd: null,   /* While resting after a focus session */
 
   /* Reports */
   ...monthRange(0),   /* from and to */

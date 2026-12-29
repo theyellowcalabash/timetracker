@@ -16,12 +16,26 @@ const escapeHtml = value =>
 const createId = () =>
   Date.now().toString(36) + Math.random().toString(36).slice(2);
 
-/* Brief message at the bottom of the screen. */
-function notice(text) {
+/* Brief message at the bottom of the screen, with an Undo button if given one. */
+function notice(text, undo) {
   const element = $("#notice");
   element.textContent = text;
+
+  if (undo) {
+    const button = document.createElement("button");
+    button.type = "button";
+    button.textContent = "Undo";
+    button.addEventListener("click", undo);
+    element.append(button);
+  }
+
   clearTimeout(notice.timer);
-  notice.timer = setTimeout(() => (element.textContent = ""), 4000);
+  notice.timer = setTimeout(() => (element.textContent = ""), undo ? 8000 : 4000);
+}
+
+/* An old Undo would also undo anything that changed after it. */
+function expireUndo() {
+  if ($("#notice button")) $("#notice").textContent = "";
 }
 
 function downloadFile(name, content, type) {
@@ -43,7 +57,8 @@ const safeColor = color =>
 
 /* ---------- Dates ---------- */
 
-const HOUR = 3600000;
+const MINUTE = 60000;
+const HOUR = 60 * MINUTE;
 const MINUTES_PER_DAY = 1440;
 const HOURS_PER_WEEK = 168;
 
@@ -62,6 +77,12 @@ function addDays(value, count) {
   const d = new Date(value);
   d.setDate(d.getDate() + count);
   return d;
+}
+
+/* Moves a time along the local clock, so 09:00 stays 09:00 on any day. */
+function shiftTime(value, days, minutes = 0) {
+  const d = addDays(value, days);
+  return d.setMinutes(d.getMinutes() + minutes);
 }
 
 function monday(value) {
@@ -122,6 +143,9 @@ function formatClock(ms) {
     .map(part => pad(Math.floor(part)))
     .join(":");
 }
+
+/* Time left, e.g. "24:59". Rounded up, so it reaches zero at the end. */
+const formatCountdown = ms => formatClock(ms + 999).replace(/^00:/, "");
 
 /* Rounded-down duration, e.g. "42s" or "1h 05m". */
 function formatDuration(ms) {

@@ -2,7 +2,6 @@
 
 /* Hourly week calendar. One pixel is one minute. */
 
-const SNAP_MINUTES = 15;
 const FIRST_VISIBLE_HOUR = 7;
 
 const isToday = day => dayKey(day) === dayKey(new Date());
@@ -37,14 +36,14 @@ function calendarView(week) {
       </div>
     </div>
     <p class="hint">
-      Drag on a day to add time, or click an entry to edit it.
-      For time that crosses midnight, use “Past time”.
+      Drag on a day to add time. Drag an entry to move it, its edge to resize it,
+      or its copy icon to duplicate it. Click it to edit.
     </p>`;
 }
 
-function mountCalendar() {
-  $$(".calendar-day").forEach(enableDragToAdd);
-  $(".calendar").scrollTop = FIRST_VISIBLE_HOUR * 60;
+/* scroll is where the calendar was, if it was already open. */
+function mountCalendar(scroll = { left: 0, top: FIRST_VISIBLE_HOUR * 60 }) {
+  $(".calendar").scrollTo({ ...scroll, behavior: "instant" });
   moveNowLine();
 }
 
@@ -100,12 +99,21 @@ function assignLanes(group) {
   return placed.map(item => ({ ...item, laneCount: laneEnds.length }));
 }
 
+/* The minutes of a day that a time range covers. */
+function spanOnDay({ start, end }, day) {
+  const nextDay = addDays(day, 1);
+  if (end <= +day || start >= +nextDay) return { top: 0, bottom: 0 };
+  return {
+    top: start <= +day ? 0 : minuteOfDay(start),
+    bottom: end >= +nextDay ? MINUTES_PER_DAY : minuteOfDay(end)
+  };
+}
+
 function calendarEvent({ entry, lane, laneCount }, day) {
   const task = getTask(entry.taskId);
   const project = getProject(task.projectId);
 
-  const top = entry.start <= +day ? 0 : minuteOfDay(entry.start);
-  const bottom = entry.end >= +addDays(day, 1) ? MINUTES_PER_DAY : minuteOfDay(entry.end);
+  const { top, bottom } = spanOnDay(entry, day);
   const height = Math.max(6, bottom - top);
 
   const length = formatDuration(entry.end - entry.start);
@@ -113,86 +121,36 @@ function calendarEvent({ entry, lane, laneCount }, day) {
     .filter(Boolean).join(" · ");
 
   return `
-    <button type="button"
-      class="calendar-event ${entry.live ? "live" : ""}"
-      aria-label="${escapeHtml(`${entry.live ? "Edit running timer" : "Edit entry"}: ${title}`)}"
-      title="${escapeHtml(title)}"
-      ${actionAttributes(entry.live ? "edit-running" : "edit-entry", { id: entry.id })}
+    <div class="calendar-event ${entry.live ? "live" : ""}" data-entry="${escapeHtml(entry.id)}"
       style="--color:${safeColor(project.color)};
         top:${top}px; height:${height}px;
         left:calc(${lane / laneCount * 100}% + 2px);
         width:calc(${100 / laneCount}% - 4px)">
-      <strong>${escapeHtml(task.name)}</strong>
-      <span class="event-note" ${noteAttributes(entry)}>${escapeHtml(entry.note)}</span>
-      <span>${escapeHtml(project.name)}</span>
-      <span>${entryTimes(entry)}</span>
-      <span>${entry.live ? "Running" : length}</span>
-    </button>`;
+      <button type="button" class="event-main"
+        aria-label="${escapeHtml(`${entry.live ? "Edit running timer" : "Edit entry"}: ${title}`)}"
+        title="${escapeHtml(title)}"
+        ${actionAttributes(entry.live ? "edit-running" : "edit-entry", { id: entry.id })}>
+        <strong>${escapeHtml(task.name)}</strong>
+        <span class="event-note" ${noteAttributes(entry)}>${escapeHtml(entry.note)}</span>
+        <span>${escapeHtml(project.name)}</span>
+        <span>${entryTimes(entry)}</span>
+        <span>${entry.live ? "Running" : length}</span>
+      </button>
+      ${entry.live ? "" : eventHandles(entry)}
+    </div>`;
 }
 
-/* ---------- Drag to add ---------- */
-
-function enableDragToAdd(column) {
-  let drag = null;
-
-  function minuteAt(event) {
-    const offset = event.clientY - column.getBoundingClientRect().top;
-    const minute = Math.round(offset / SNAP_MINUTES) * SNAP_MINUTES;
-    return Math.max(0, Math.min(MINUTES_PER_DAY, minute));
-  }
-
-  /* A plain click selects a single step. */
-  function selection() {
-    const start = Math.min(drag.anchor, drag.current, MINUTES_PER_DAY - SNAP_MINUTES);
-    const end = Math.max(drag.anchor, drag.current, start + SNAP_MINUTES);
-    return { start, end };
-  }
-
-  function paint() {
-    const { start, end } = selection();
-    drag.preview.style.top = `${start}px`;
-    drag.preview.style.height = `${end - start}px`;
-    drag.preview.textContent = `${formatMinute(start)} – ${formatMinute(end)}`;
-  }
-
-  function finish() {
-    drag?.preview.remove();
-    drag = null;
-  }
-
-  const isDragging = event => drag?.pointerId === event.pointerId;
-
-  column.addEventListener("pointerdown", event => {
-    if (!event.isPrimary || event.button !== 0) return;
-    if (event.target.closest(".calendar-event")) return;
-    event.preventDefault();
-
-    const preview = document.createElement("div");
-    preview.className = "calendar-selection";
-    column.append(preview);
-
-    const minute = minuteAt(event);
-    drag = { pointerId: event.pointerId, anchor: minute, current: minute, preview };
-    column.setPointerCapture(event.pointerId);
-    paint();
-  });
-
-  column.addEventListener("pointermove", event => {
-    if (!isDragging(event)) return;
-    drag.current = minuteAt(event);
-    paint();
-  });
-
-  column.addEventListener("pointerup", event => {
-    if (!isDragging(event)) return;
-    const { start, end } = selection();
-    finish();
-
-    /* setMinutes follows the local clock and rolls 1440 to midnight. */
-    const at = minute => dayDate(column.dataset.day).setMinutes(minute);
-    openEntryForm({ start: at(start), end: at(end) });
-  });
-
-  column.addEventListener("pointercancel", finish);
-  column.addEventListener("lostpointercapture", finish);
+/*
+ * What calendar-drag.js drags. An entry crossing midnight only has an edge
+ * where it really starts or ends. The copy icon is skipped by Tab, because
+ * the entry's form has the same button.
+ */
+function eventHandles(entry) {
+  const saved = getEntry(entry.id);
+  return `
+    ${saved.start === entry.start ? '<div class="event-edge" data-edge="start"></div>' : ""}
+    ${saved.end === entry.end ? '<div class="event-edge" data-edge="end"></div>' : ""}
+    <button type="button" class="event-copy" tabindex="-1"
+      aria-label="Duplicate" title="Drag to another day to duplicate"
+      ${actionAttributes("duplicate-entry", { id: entry.id })}>${icon("copy")}</button>`;
 }

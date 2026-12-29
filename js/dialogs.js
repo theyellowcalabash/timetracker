@@ -8,7 +8,7 @@ const closeDialog = () => $("#dialog").close();
  * onSubmit(values) validates and applies the form. It returns
  * { error } to keep the dialog open, or { message } once applied.
  */
-function openFormDialog({ title, fields, submitLabel, onSubmit }) {
+function openFormDialog({ title, fields, submitLabel, extraButton = "", onSubmit }) {
   const dialog = $("#dialog");
   dialog.innerHTML = `
     <form class="form" aria-labelledby="dialog-title">
@@ -19,6 +19,7 @@ function openFormDialog({ title, fields, submitLabel, onSubmit }) {
       ${fields}
       <p class="form-error" role="alert"></p>
       <footer>
+        ${extraButton}
         <button type="button" data-action="close-dialog">Cancel</button>
         <button type="submit" class="primary">${escapeHtml(submitLabel)}</button>
       </footer>
@@ -43,6 +44,10 @@ function openFormDialog({ title, fields, submitLabel, onSubmit }) {
   dialog.showModal();
   return form;
 }
+
+/* Items are looked up again when saving, in case another tab changed them. */
+const MISSING_ITEM = "This item no longer exists. It was removed in another tab.";
+const TIMER_ENDED = "This timer has already stopped.";
 
 const formText = (values, name) => String(values.get(name) ?? "").trim();
 
@@ -127,7 +132,9 @@ function openProjectForm(project) {
       if (!details.name) return { error: "Please enter a project name." };
 
       if (project) {
-        Object.assign(project, details);
+        const current = getProject(project.id);
+        if (!current) return { error: MISSING_ITEM };
+        Object.assign(current, details);
         return { message: "Project updated." };
       }
 
@@ -141,8 +148,11 @@ function openProjectForm(project) {
 
 /* ---------- Tasks ---------- */
 
-/* Pass a task to edit it, or a projectId to preselect for a new one. */
-function openTaskForm({ task, projectId = state.projectId } = {}) {
+/*
+ * Pass a task to edit it. Otherwise creates one, with projectId and name
+ * filled in. startNow switches the running timer to it.
+ */
+function openTaskForm({ task, projectId = state.projectId, name = "", startNow = false } = {}) {
   const projects = activeProjects();
   if (!task && !projects.length) {
     return notice("Create or restore a project before adding tasks.");
@@ -162,7 +172,7 @@ function openTaskForm({ task, projectId = state.projectId } = {}) {
             <select name="projectId">${optionList(projects, project.id)}</select>
           </label>`}
       ${textField({
-        label: "Name", name: "name", value: task?.name,
+        label: "Name", name: "name", value: task?.name ?? name,
         placeholder: "e.g. Review lecture notes", attributes: "required autofocus"
       })}
       ${suggestField({
@@ -180,7 +190,9 @@ function openTaskForm({ task, projectId = state.projectId } = {}) {
       if (!details.name) return { error: "Please enter a task name." };
 
       if (task) {
-        Object.assign(task, details);
+        const current = getTask(task.id);
+        if (!current) return { error: MISSING_ITEM };
+        Object.assign(current, details);
         return { message: "Task updated." };
       }
 
@@ -190,6 +202,11 @@ function openTaskForm({ task, projectId = state.projectId } = {}) {
         ...details
       };
       db.tasks.push(created);
+
+      if (startNow && db.running) {
+        beginTimer(created.id);
+        return { message: `Switched to ${created.name}.` };
+      }
       if (!db.running) selectTask(created.projectId, created.id);
       return { message: "Task created." };
     }
@@ -204,27 +221,32 @@ const NOTE_LENGTH = 500;
 const nameWithStatus = item => item.name + (item.archived ? " (archived)" : "");
 
 /*
- * Pass an entry to edit it. Otherwise adds past time, defaulting to
- * the last hour.
+ * Pass an entry to edit it, or copyOf to add a copy of one. Otherwise
+ * adds past time, defaulting to the last hour.
  *
  * New time can only go to active tasks, or a task created on the spot.
  * Edits may also use archived ones, so history can be corrected.
  */
-function openEntryForm({ entry, start, end } = {}) {
+function openEntryForm({ entry, copyOf, start, end } = {}) {
   const projects = entry ? db.projects : activeProjects();
   if (!projects.length) {
     return notice("Create or restore a project before adding time.");
   }
 
   const original = entry ? { ...entry } : defaultEntryTimes(start, end);
-  const selectedTaskId = entry ? entry.taskId : state.taskId;
-  const selectedProjectId = entry ? getTask(entry.taskId).projectId : state.projectId;
+  const source = entry ?? copyOf;
+  const selectedTaskId = source ? source.taskId : state.taskId;
+  const selectedProjectId = source ? getTask(source.taskId).projectId : state.projectId;
 
-  const seconds = Boolean(entry);
+  const seconds = Boolean(source);
 
   const form = openFormDialog({
-    title: entry ? "Edit time entry" : "Add past time",
+    title: entry ? "Edit time entry" : copyOf ? "Duplicate time entry" : "Add past time",
     submitLabel: entry ? "Save changes" : "Add time",
+    extraButton: entry ? `
+      <button type="button" class="ghost" ${actionAttributes("duplicate-entry", { id: entry.id })}>
+        ${icon("copy")}Duplicate
+      </button>` : "",
     fields: `
       <div class="form-columns">
         <label>Project
@@ -242,13 +264,14 @@ function openEntryForm({ entry, start, end } = {}) {
         ${timeField({ label: "Start", name: "start", value: original.start, seconds })}
         ${timeField({ label: "End", name: "end", value: original.end, seconds })}
       </div>
-      ${noteField(entry?.note)}
+      ${noteField(source?.note)}
       <output class="form-duration"></output>`,
 
     onSubmit(values) {
       const times = readTimes();
       if (!isValidEntry(times)) return { error: "The end time must be after the start time." };
       if (times.end > Date.now()) return { error: "Tracked time cannot end in the future." };
+      if (entry && !getEntry(entry.id)) return { error: MISSING_ITEM };
 
       const projectId = String(values.get("projectId"));
       let taskId = String(values.get("taskId"));
@@ -268,13 +291,13 @@ function openEntryForm({ entry, start, end } = {}) {
 
       const details = { taskId, ...times, note: formText(values, "note") };
       if (entry) {
-        Object.assign(entry, details);
+        Object.assign(getEntry(entry.id), details);
         return { message: "Time entry updated." };
       }
 
       db.entries.push({ id: createId(), ...details });
       if (!db.running) selectTask(projectId, taskId);
-      return { message: "Past time added." };
+      return { message: copyOf ? "Time entry duplicated." : "Past time added." };
     }
   });
 
@@ -309,6 +332,14 @@ function openEntryForm({ entry, start, end } = {}) {
       : "Choose an end time after the start time.";
   }
 
+  if (copyOf) keepLength(form, () => readStart() + original.end - original.start);
+
+  /* Duplicating uses the saved entry, so it would lose unsaved edits. */
+  form.addEventListener("input", () => {
+    const duplicate = $("[data-action=duplicate-entry]", form);
+    if (duplicate) duplicate.disabled = true;
+  });
+
   projectSelect.addEventListener("change", updateTasks);
   taskSelect.addEventListener("change", updateNewTask);
   form.elements.start.addEventListener("input", updateDuration);
@@ -316,6 +347,16 @@ function openEntryForm({ entry, start, end } = {}) {
 
   updateTasks();
   updateDuration();
+}
+
+/* Until the end is edited, it moves with the start: one change picks a new day. */
+function keepLength(form, endFor) {
+  const { start, end } = form.elements;
+  let linked = true;
+  end.addEventListener("input", () => (linked = false));
+  start.addEventListener("input", () => {
+    if (linked && start.value) end.value = dateTimeInput(endFor(), true);
+  });
 }
 
 /* ---------- Running timer ---------- */
@@ -341,6 +382,7 @@ function openRunningForm() {
 
     onSubmit(values) {
       const newStart = readStart();
+      if (!db.running) return { error: TIMER_ENDED };
       if (newStart > Date.now()) return { error: "The start time cannot be in the future." };
 
       Object.assign(db.running, { start: newStart, note: formText(values, "note") });
@@ -378,6 +420,7 @@ function openStopForm() {
 
     onSubmit() {
       const end = readEnd();
+      if (!db.running) return { error: TIMER_ENDED };
       if (!isValidEntry({ start, end })) return { error: "The end time must be after the timer started." };
       if (end > Date.now()) return { error: "Tracked time cannot end in the future." };
 
@@ -417,4 +460,23 @@ function editEntry(entryId) {
   if (!entry) return notice("This saved entry could not be found.");
   if (!getTask(entry.taskId)) return notice("The entry's task could not be found.");
   openEntryForm({ entry });
+}
+
+const CANNOT_DUPLICATE = "Restore this task and its project before duplicating its time.";
+
+/* Opens a copy at the same time today, or yesterday if that is still to come. */
+function duplicateEntry(entryId) {
+  const entry = getEntry(entryId);
+  if (!entry) return notice("This saved entry could not be found.");
+
+  closeDialog();   /* May be opened from the entry's own form */
+  if (!canTrack(entry.taskId)) return notice(CANNOT_DUPLICATE);
+
+  const today = dayDate(dayKey(new Date()));
+  const daysAgo = Math.round((today - dayDate(dayKey(entry.start))) / (24 * HOUR));
+  const length = entry.end - entry.start;
+
+  let start = shiftTime(entry.start, daysAgo);
+  if (start + length > Date.now()) start = shiftTime(start, -1);
+  openEntryForm({ copyOf: entry, start, end: start + length });
 }

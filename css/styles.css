@@ -294,6 +294,8 @@ kbd {
   z-index: 40;
   display: grid;
   min-width: 140px;
+  max-height: calc(100dvh - 12px);
+  overflow-y: auto;
   padding: 6px;
   border-radius: var(--radius);
   background: var(--surface);
@@ -374,7 +376,10 @@ nav button[aria-current="page"] .icon { color: var(--accent); }
 .sidebar :focus-visible { outline-color: var(--accent); }
 
 .settings { margin-top: auto; }
-.settings .menu-panel { width: 260px; padding: 10px; }
+.settings .menu-panel { width: 280px; padding: 10px; }
+.focus-lengths, .focus-lengths label { gap: 7px; font-weight: 400; }
+.focus-lengths label { display: flex; align-items: center; }
+.focus-lengths input { width: 54px; padding: 4px 2px 4px 8px; }
 .setting {
   display: flex;
   align-items: center;
@@ -454,17 +459,57 @@ nav button[aria-current="page"] .icon { color: var(--accent); }
   box-shadow: var(--shadow);
 }
 
-.timer-bar select { border-color: transparent; background: none; }
-.timer-bar select:hover:enabled { background: var(--sunken); }
-.timer-bar select:disabled { opacity: 1; cursor: default; }   /* Shows the running task */
-.timer-bar select:disabled::picker-icon { display: none; }
-.timer-bar .task-select { flex: 1; font-size: 17px; font-weight: 600; }
+.picker { position: relative; flex: 1.3; min-width: 0; }
+.picker summary {
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+  padding: 8px 12px;
+  border-radius: var(--radius-small);
+}
+.picker summary:hover, .picker[open] summary { background: var(--sunken); }
+.picker summary::after {
+  content: "";
+  flex: none;
+  align-self: center;
+  width: 6px;
+  height: 6px;
+  margin: -3px 2px 0 auto;
+  border: solid var(--muted);
+  border-width: 0 1.5px 1.5px 0;
+  rotate: 45deg;
+}
+.picker summary strong { font-size: 17px; font-weight: 600; }
+.picker summary strong, .picker-project > span:last-child {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.picker-project { display: inline-flex; align-items: baseline; min-width: 0; color: var(--muted); }
+
+.picker-panel {
+  position: absolute;
+  z-index: 1;
+  top: calc(100% + 6px);
+  left: 0;
+  width: max(100%, 420px);
+  padding: 8px;
+  border-radius: var(--radius);
+  background: var(--surface);
+  box-shadow: var(--shadow-raised);
+}
+.picker-panel input { width: 100%; }
+.picker-panel input:focus-visible { border-color: var(--accent-text); outline: 0; }
+#picker-list { display: grid; max-height: min(340px, 50dvh); margin-top: 6px; overflow-y: auto; }
+#picker-list .menu-item { text-align: left; white-space: normal; }
+#picker-list .menu-item > span:not(.picker-project) { min-width: 0; overflow-wrap: anywhere; }
+#picker-list .picker-project { flex: none; max-width: 45%; margin-left: auto; font-size: 13px; font-weight: 400; }
+#picker-list [aria-selected="true"] { background: var(--sunken); }
+#picker-list .empty { padding: 24px 12px; }
 
 .timer-bar .timer-note { flex: 1; border-color: transparent; background: none; }
 .timer-bar .timer-note:hover, .timer-bar .timer-note:focus { background: var(--sunken); }
 
-.project-select { display: inline-flex; align-items: center; max-width: 260px; }
-.project-select .dot { margin-right: -4px; }
 .timer-bar .ghost { padding-inline: 10px; }
 
 .clock {
@@ -637,37 +682,72 @@ tbody th { font-weight: 500; }
 .calendar-event {
   position: absolute;
   container-type: size;
-  flex-direction: column;
-  align-items: stretch;
-  justify-content: flex-start;
-  gap: 0;
-  padding: 0;
   overflow: hidden;
-  border: 0;
   border-left: 3px solid var(--color);
   border-radius: 5px;
   background: color-mix(in srgb, var(--color) 20%, var(--surface));
-  font-size: 11px;
-  font-weight: 400;
-  line-height: 15px;
-  text-align: left;
+  transition: background-color .15s;
 }
 .calendar-event:hover {
   z-index: 2;
   background: color-mix(in srgb, var(--color) 32%, var(--surface));
 }
-.calendar-event strong, .calendar-event span {
+.calendar-event.dragging { opacity: .4; }
+
+.event-main, .event-main:hover {
+  flex-direction: column;
+  align-items: stretch;
+  justify-content: flex-start;
+  gap: 0;
+  width: 100%;
+  height: 100%;
+  padding: 0;
+  border: 0;
+  border-radius: 2px 5px 5px 2px;
+  background: none;
+  font-size: 11px;
+  font-weight: 400;
+  line-height: 15px;
+  text-align: left;
+}
+.event-main:focus-visible { outline-offset: -2px; }
+.event-main strong, .event-main span {
   flex: none;
   overflow: hidden;
   padding: 0 7px;
   text-overflow: ellipsis;
 }
-.calendar-event strong { padding-top: 4px; font-size: 12px; }
+.event-main strong { padding-top: 4px; font-size: 12px; }
+
+/* The edges stay thin on short entries, which leaves a middle to drag. */
+.event-edge { position: absolute; inset-inline: 0; height: min(7px, 25%); cursor: ns-resize; }
+.event-edge[data-edge="start"] { top: 0; }
+.event-edge[data-edge="end"] { bottom: 0; }
+
+.event-copy {
+  position: absolute;
+  top: 3px;
+  right: 3px;
+  padding: 3px;
+  border: 0;
+  border-radius: 4px;
+  background: var(--surface);
+  color: var(--muted);
+  opacity: 0;
+  cursor: copy;
+}
+.event-copy:hover { background: var(--surface); color: var(--ink); }
+.event-copy .icon { width: 14px; height: 14px; }
+.calendar-event:hover .event-copy { opacity: 1; }
+@media (hover: none) { .event-copy { display: none; } }   /* Its form has one */
+
 .calendar-event .event-note:empty { display: none; }
 @container (height < 80px) { .event-note:not(:empty) + span { display: none; } }   /* The color shows the project */
-@container (height < 50px) { .calendar-event span { display: none; } }
-@container (height < 22px) { .calendar-event strong { padding-top: 0; font-size: 11px; } }
-@container (height < 14px) { .calendar-event strong { display: none; } }
+@container (height < 50px) { .event-main span { display: none; } }
+@container (height < 26px) { .event-copy { inset: 0 0 auto auto; padding: 0 4px; } }
+@container (height < 22px) { .event-main strong { padding-top: 0; font-size: 11px; } }
+@container (height < 14px) { .event-main strong, .event-copy { display: none; } }
+@container (width < 44px) { .event-copy { display: none; } }
 
 .calendar-event.live { outline: 1px dashed var(--color); outline-offset: -1px; }
 
@@ -678,13 +758,21 @@ tbody th { font-weight: 500; }
   padding: 0 7px;
   overflow: hidden;
   border-radius: 5px;
-  background: color-mix(in srgb, var(--accent) 45%, transparent);
-  box-shadow: inset 0 0 0 1px var(--accent-text);
+  background: color-mix(in srgb, var(--color, var(--accent)) 45%, transparent);
+  box-shadow: inset 0 0 0 1px var(--color, var(--accent-text));
   font-size: 11px;
   font-weight: 600;
   line-height: 15px;
   pointer-events: none;
 }
+.calendar-selection strong { display: block; font-size: 12px; }
+.calendar-selection.future { background: color-mix(in srgb, var(--danger) 25%, transparent); box-shadow: inset 0 0 0 1px var(--danger); }
+
+/* While dragging, entries underneath don't react and the cursor is steady. */
+.calendar[data-dragging] .calendar-event { pointer-events: none; }
+.calendar[data-dragging="move"] .calendar-day { cursor: grabbing; }
+.calendar[data-dragging="copy"] .calendar-day { cursor: copy; }
+.calendar:is([data-dragging="start"], [data-dragging="end"]) .calendar-day { cursor: ns-resize; }
 
 .now-line {
   position: absolute;
@@ -897,6 +985,7 @@ dialog[open] { animation: rise .18s ease-out; }
 .form-error { color: var(--danger); font-weight: 500; }
 .form-error:empty { display: none; }
 .form footer { display: flex; justify-content: flex-end; gap: 10px; margin-top: 4px; }
+.form footer .ghost { margin: 0 auto 0 -14px; }
 
 #notice {
   position: fixed;
@@ -914,6 +1003,16 @@ dialog[open] { animation: rise .18s ease-out; }
   animation: rise .18s ease-out;
 }
 #notice:empty { display: none; }
+#notice button {
+  margin: -6px -10px -6px 10px;
+  padding: 5px 10px;
+  border: 0;
+  background: none;
+  color: var(--accent);
+  font-weight: 600;
+}
+#notice button:hover { background: #ffffff1f; }
+#notice :focus-visible { outline-color: var(--accent); }
 
 /* =========================================================
    Small screens and reduced motion
@@ -941,11 +1040,12 @@ dialog[open] { animation: rise .18s ease-out; }
   .settings { margin: 0; }
 
   .timer-bar { gap: 4px 8px; padding: 8px 12px; }
-  .timer-bar .task-select { flex: 1 1 calc(100% - 200px); }   /* Leaves room for menu, clock, and button */
+  .picker { position: static; flex: 1 1 calc(100% - 200px); }   /* Leaves room for menu, clock, and button */
+  .picker summary { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0 10px; padding: 4px 8px; }
+  .picker summary::after { grid-area: 1 / 2 / span 2; }
+  .picker-panel { top: 58px; left: 12px; width: calc(100% - 24px); }   /* As wide as the bar */
   .timer-warning { padding-inline: 12px; }
-  .timer-bar > .project-select { flex: 1; order: 1; }
   .timer-bar > .ghost { order: 1; }
-  .project-select .dot { margin-left: 12px; }
   .clock { min-width: 0; font-size: 19px; }
 
   .content { padding: 16px 12px 60px; }

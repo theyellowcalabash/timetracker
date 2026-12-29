@@ -92,7 +92,8 @@ document.addEventListener("toggle", event => {
   const menu = event.target;
   if (!menu.matches?.(".menu") || !menu.open) return;
   closeMenus(menu);
-  positionMenu(menu);
+  if (menu.matches(".picker")) showPicker();   /* CSS attaches it to the timer bar */
+  else positionMenu(menu);
 }, true);
 
 document.addEventListener("click", event => {
@@ -108,5 +109,18 @@ document.addEventListener("keydown", event => {
   $("summary", open).focus();
 });
 
-document.addEventListener("scroll", () => closeMenus(), { capture: true, passive: true });
-window.addEventListener("resize", () => closeMenus());
+/*
+ * A menu can't follow its trigger, so it closes when something scrolls it.
+ * One being typed in stays, because on-screen keyboards move the page.
+ */
+function closeMovedMenus(event) {
+  const activeElement = document.activeElement ?? document.body;
+  $$(".menu[open]").forEach(menu => {
+    const moved = event.type === "resize" || event.target.contains(menu);
+    const typing = activeElement.matches("input") && menu.contains(activeElement);
+    if (moved && !typing) menu.open = false;
+  });
+}
+
+document.addEventListener("scroll", closeMovedMenus, { capture: true, passive: true });
+window.addEventListener("resize", closeMovedMenus);

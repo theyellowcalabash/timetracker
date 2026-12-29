@@ -10,15 +10,33 @@ function startTimer(taskId = state.taskId) {
   if (!canTrack(taskId)) {
     return notice("Restore this task and its project before starting a timer.");
   }
-  if (db.running) {
-    return notice("Stop the current timer before starting another task.");
-  }
+  if (db.running?.taskId === taskId) return notice("This task is already running.");
 
-  selectTask(getTask(taskId).projectId, taskId);
-  db.running = { taskId, start: Date.now(), note: state.note.trim() };
-  state.note = "";
+  if (preferences.focus.on) prepareChime();
+
+  if (db.running) {
+    changeWithUndo(`Switched to ${getTask(taskId).name}.`, () => beginTimer(taskId));
+    return;
+  }
+  beginTimer(taskId);
   save();
   render();
+}
+
+/*
+ * Starts timing a task, and saves the one that was running up to now.
+ * A focus session carries over. The caller saves the workspace.
+ */
+function beginTimer(taskId) {
+  const now = Date.now();
+  const session = db.running?.focusEnd;
+  const focusEnd = session > now ? session : newFocusEnd(now);
+  if (db.running) finishTimer(runningEnd(now));
+
+  selectTask(getTask(taskId).projectId, taskId);
+  db.running = { taskId, start: now, note: state.note.trim(), focusEnd };
+  state.note = "";
+  state.breakEnd = null;
 }
 
 /* Turns the running timer into an entry. The caller saves it. */
@@ -31,7 +49,7 @@ function finishTimer(end) {
 function stopTimer() {
   if (!db.running) return;
 
-  finishTimer(Date.now());
+  finishTimer(runningEnd());
   const saved = save();
   render();
   if (saved) notice("Time entry saved.");
@@ -62,9 +80,12 @@ function setTimerNote(note) {
 
 /* ---------- Forgotten timers ---------- */
 
-/* "Keep running" restarts the wait, so a forgotten timer asks again. */
+/*
+ * "Keep running" restarts the wait, so a forgotten timer asks again.
+ * Focus sessions stop by themselves.
+ */
 function isLongTimer() {
-  if (!db.running) return false;
+  if (!db.running || db.running.focusEnd) return false;
   const { start, checkedAt = 0 } = db.running;
   return Date.now() - Math.max(start, checkedAt) >= LONG_TIMER;
 }
@@ -82,17 +103,17 @@ function keepRunning() {
 
 /* ---------- Timer bar ---------- */
 
-const elapsedClock = () =>
-  formatClock(db.running ? Date.now() - db.running.start : 0);
+/* Time left in a focus session or break; otherwise time so far. */
+function clockText() {
+  if (countdownEnd() != null) return formatCountdown(countdownEnd() - Date.now());
+  if (db.running) return formatClock(Date.now() - db.running.start);
+  return preferences.focus.on ? formatCountdown(preferences.focus.work * MINUTE) : formatClock(0);
+}
 
 function renderTimerBar() {
   normalizeSelection();
 
   const running = Boolean(db.running);
-  const locked = running ? "disabled" : "";
-  const projects = activeProjects();
-  const tasks = activeTasksIn(state.projectId);
-  const project = getProject(state.projectId);
 
   const button = running
     ? `<button type="button" class="play stop" data-action="stop"
@@ -107,7 +128,9 @@ function renderTimerBar() {
         { label: "Stop at an earlier time", action: "stop-earlier" },
         { label: "Discard timer", action: "discard-timer" }
       ])
-    : "";
+    : state.breakEnd
+      ? '<button type="button" class="ghost" data-action="end-break">Skip break</button>'
+      : "";
 
   /* Keep the cursor in the note if it is being typed. */
   const typing = document.activeElement?.id === "timer-note" ? document.activeElement : null;
@@ -116,26 +139,18 @@ function renderTimerBar() {
   const bar = $("#timer");
   bar.classList.toggle("running", running);
   bar.innerHTML = `
-    <select id="task-select" class="task-select" aria-label="Task" ${locked}>
-      ${optionList(tasks, state.taskId) || '<option value="">No tasks yet</option>'}
-    </select>
+    ${taskPicker()}
     <input id="timer-note" class="timer-note" aria-label="Note" placeholder="Add a note"
       maxlength="${NOTE_LENGTH}" autocomplete="off"
       value="${escapeHtml(running ? db.running.note : state.note)}">
-    <label class="project-select">
-      ${project ? dot(project.color) : ""}
-      <select id="project-select" aria-label="Project" ${locked}>
-        ${optionList(projects, state.projectId) || '<option value="">No active projects</option>'}
-      </select>
-    </label>
-    <button type="button" class="ghost" data-action="new-task" ${locked}>
+    <button type="button" class="ghost" data-action="new-task">
       ${icon("plus")}Task
     </button>
     <button type="button" class="ghost" data-action="add-entry" title="Add past time (+)">
       ${icon("plus")}Past time
     </button>
     ${menu}
-    <div class="clock" id="clock" role="timer">${elapsedClock()}</div>
+    <div class="clock" id="clock" role="timer">${clockText()}</div>
     ${button}`;
 
   if (cursor) {
@@ -143,11 +158,14 @@ function renderTimerBar() {
     $("#timer-note").setSelectionRange(...cursor);
   }
   updateTimerWarning();
+  updatePageTitle();
 }
 
 /* Updates in place, so focus and open menus are left alone. */
 function tickTimerBar() {
-  if (!db.running) return;
-  $("#clock").textContent = elapsedClock();
+  tickFocus();
+  if (!db.running && !state.breakEnd) return;
+  $("#clock").textContent = clockText();
   updateTimerWarning();
+  updatePageTitle();
 }
