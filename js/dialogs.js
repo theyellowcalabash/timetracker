@@ -244,6 +244,10 @@ function openEntryForm({ entry, copyOf, start, end } = {}) {
     title: entry ? "Edit time entry" : copyOf ? "Duplicate time entry" : "Add past time",
     submitLabel: entry ? "Save changes" : "Add time",
     extraButtons: entry ? `
+      <button type="button" class="ghost" title="Start again now"
+        ${actionAttributes("start-entry", { id: entry.id })}>
+        ${icon("play")}Start
+      </button>
       <button type="button" class="ghost" ${actionAttributes("duplicate-entry", { id: entry.id })}>
         ${icon("copy")}Duplicate
       </button>
@@ -337,11 +341,10 @@ function openEntryForm({ entry, copyOf, start, end } = {}) {
 
   if (copyOf) keepLength(form, () => readStart() + original.end - original.start);
 
-  /* Duplicating uses the saved entry, so it would lose unsaved edits. */
-  form.addEventListener("input", () => {
-    const duplicate = $("[data-action=duplicate-entry]", form);
-    if (duplicate) duplicate.disabled = true;
-  });
+  /* These use the saved entry, so they would lose unsaved edits. */
+  form.addEventListener("input", () =>
+    $$("[data-action=start-entry], [data-action=duplicate-entry]", form)
+      .forEach(button => (button.disabled = true)));
 
   projectSelect.addEventListener("change", updateTasks);
   taskSelect.addEventListener("change", updateNewTask);

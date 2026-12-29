@@ -44,6 +44,8 @@ To record what you worked on, type in **Add a note** beside the task. You can wr
 
 You can also start a task using the play button beside it in the Projects grid or on a previous entry in the list view. This creates a new session rather than extending the old one.
 
+In the calendar, point at an entry and click its play icon to start it again from now, with the same task and note. You can also click the entry and choose **Start**. If you have already typed a note in the timer bar, that note is used instead.
+
 ### Find a task
 
 Click the task name in the timer bar, or press **/**, then type part of a task, subcategory, project, or category. Use the arrow keys and **Enter**, or click a result. Recently tracked tasks come first.
@@ -156,7 +158,7 @@ Use the week navigation arrows to browse your history. **Today** returns to the 
 
 Displays a weekly hourly timeline with project-colored entries, each day's total, and a line at the current time. Overlapping sessions appear in separate lanes.
 
-Drag within a day to add historical time. Drag an entry to move it, its edge to resize it, or its copy icon to duplicate it. Click an entry to edit it, or its trash icon to delete it.
+Drag within a day to add historical time. Drag an entry to move it, its edge to resize it, or its copy icon to duplicate it. Click an entry to edit it, its play icon to start it again now, or its trash icon to delete it.
 
 ### List
 

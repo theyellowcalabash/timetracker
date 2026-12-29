@@ -151,6 +151,8 @@ function eventHandles(entry) {
     ${saved.start === entry.start ? '<div class="event-edge" data-edge="start"></div>' : ""}
     ${saved.end === entry.end ? '<div class="event-edge" data-edge="end"></div>' : ""}
     <div class="event-actions">
+      <button type="button" class="event-start" tabindex="-1" aria-label="Start again now" title="Start again now"
+        ${actionAttributes("start-entry", { id: entry.id })}>${icon("play")}</button>
       <button type="button" class="event-copy" tabindex="-1"
         aria-label="Duplicate" title="Drag to another day to duplicate"
         ${actionAttributes("duplicate-entry", { id: entry.id })}>${icon("copy")}</button>

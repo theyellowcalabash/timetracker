@@ -41,6 +41,7 @@ const ACTIONS = {
   "keep-running": keepRunning,
   "add-entry": () => openEntryForm(),
   "edit-entry": ({ id }) => editEntry(id),
+  "start-entry": ({ id }) => startEntry(id),
   "duplicate-entry": ({ id }) => duplicateEntry(id),
   "delete-entry": ({ id }) => deleteEntry(id),
 

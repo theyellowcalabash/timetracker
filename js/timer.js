@@ -5,7 +5,7 @@
 /* How long a timer runs before asking whether it was forgotten. */
 const LONG_TIMER = 4 * HOUR;
 
-function startTimer(taskId = state.taskId) {
+function startTimer(taskId = state.taskId, note = "") {
   if (!getTask(taskId)) return notice("Create or select a task first.");
   if (!canTrack(taskId)) {
     return notice("Restore this task and its project before starting a timer.");
@@ -15,26 +15,35 @@ function startTimer(taskId = state.taskId) {
   if (preferences.focus.on) prepareChime();
 
   if (db.running) {
-    changeWithUndo(`Switched to ${getTask(taskId).name}.`, () => beginTimer(taskId));
+    changeWithUndo(`Switched to ${getTask(taskId).name}.`, () => beginTimer(taskId, note));
     return;
   }
-  beginTimer(taskId);
+  beginTimer(taskId, note);
   save();
   render();
 }
 
+/* Starts a saved entry's task and note again, from now. */
+function startEntry(entryId) {
+  const entry = getEntry(entryId);
+  if (!entry) return notice("This saved entry could not be found.");
+  closeDialog();   /* May be opened from the entry's own form */
+  startTimer(entry.taskId, entry.note);
+}
+
 /*
  * Starts timing a task, and saves the one that was running up to now.
- * A focus session carries over. The caller saves the workspace.
+ * A focus session carries over. A note typed in the timer bar replaces
+ * the one given. The caller saves the workspace.
  */
-function beginTimer(taskId) {
+function beginTimer(taskId, note = "") {
   const now = Date.now();
   const session = db.running?.focusEnd;
   const focusEnd = session > now ? session : newFocusEnd(now);
   if (db.running) finishTimer(runningEnd(now));
 
   selectTask(getTask(taskId).projectId, taskId);
-  db.running = { taskId, start: now, note: state.note.trim(), focusEnd };
+  db.running = { taskId, start: now, note: state.note.trim() || note, focusEnd };
   state.note = "";
   state.breakEnd = null;
 }

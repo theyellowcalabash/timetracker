@@ -155,7 +155,7 @@ function ignoreNextClick() {
 
 document.addEventListener("pointerdown", event => {
   if (!event.isPrimary || event.button !== 0 || !event.target.closest(".calendar-day")) return;
-  if (event.target.closest(".event-delete")) return;   /* Only clicked, so a slip can't move the entry */
+  if (event.target.closest(".event-start, .event-delete")) return;   /* Only clicked, so a slip can't move the entry */
 
   const block = event.target.closest(".calendar-event");
   const entry = block && getEntry(block.dataset.entry);
