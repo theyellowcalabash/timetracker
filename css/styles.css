@@ -190,6 +190,8 @@ button.primary:hover { background: color-mix(in srgb, var(--accent) 85%, white);
 
 button.ghost { border-color: transparent; background: none; color: var(--accent-text); }
 button.ghost:hover:enabled { background: var(--accent-soft); }
+button.danger { color: var(--danger); }
+button.danger:hover:enabled { background: color-mix(in srgb, var(--danger) 12%, transparent); }
 
 .icon-button {
   display: inline-flex;
@@ -724,30 +726,35 @@ tbody th { font-weight: 500; }
 .event-edge[data-edge="start"] { top: 0; }
 .event-edge[data-edge="end"] { bottom: 0; }
 
-.event-copy {
+.event-actions {
   position: absolute;
   top: 3px;
   right: 3px;
-  padding: 3px;
-  border: 0;
+  display: flex;
+  overflow: hidden;
   border-radius: 4px;
-  background: var(--surface);
-  color: var(--muted);
   opacity: 0;
-  cursor: copy;
 }
-.event-copy:hover { background: var(--surface); color: var(--ink); }
-.event-copy .icon { width: 14px; height: 14px; }
-.calendar-event:hover .event-copy { opacity: 1; }
-@media (hover: none) { .event-copy { display: none; } }   /* Its form has one */
+.event-actions button { padding: 3px; border: 0; border-radius: 0; background: var(--surface); color: var(--muted); }
+.event-actions .event-copy { cursor: copy; }
+.event-actions .event-copy:hover { color: var(--ink); }
+.event-actions .event-delete:hover { color: var(--danger); }
+.event-actions .icon { width: 14px; height: 14px; }
+.calendar-event:hover .event-actions { opacity: 1; }
+@media (hover: none) { .event-actions { display: none; } }   /* Its form has these too */
 
 .calendar-event .event-note:empty { display: none; }
 @container (height < 80px) { .event-note:not(:empty) + span { display: none; } }   /* The color shows the project */
 @container (height < 50px) { .event-main span { display: none; } }
-@container (height < 26px) { .event-copy { inset: 0 0 auto auto; padding: 0 4px; } }
+@container (height < 26px) {
+  .event-actions { inset: 0 0 0 auto; }
+  .event-actions button { padding: 0 4px; }
+}
 @container (height < 22px) { .event-main strong { padding-top: 0; font-size: 11px; } }
-@container (height < 14px) { .event-main strong, .event-copy { display: none; } }
-@container (width < 44px) { .event-copy { display: none; } }
+@container (height < 14px) { .event-main strong, .event-actions { display: none; } }
+@container (width < 60px) { .event-actions { flex-direction: column; } }
+@container (width < 60px) and (height < 50px) { .event-actions { display: none; } }
+@container (width < 34px) { .event-actions { display: none; } }
 
 .calendar-event.live { outline: 1px dashed var(--color); outline-offset: -1px; }
 
@@ -984,8 +991,10 @@ dialog[open] { animation: rise .18s ease-out; }
 .form-duration { font-size: 18px; font-weight: 600; font-variant-numeric: tabular-nums; }
 .form-error { color: var(--danger); font-weight: 500; }
 .form-error:empty { display: none; }
-.form footer { display: flex; justify-content: flex-end; gap: 10px; margin-top: 4px; }
-.form footer .ghost { margin: 0 auto 0 -14px; }
+.form footer { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 10px; margin-top: 4px; }
+.form footer .ghost { padding-inline: 10px; }
+.form footer .ghost:first-child { margin-left: -10px; }
+.form footer .ghost + button:not(.ghost) { margin-left: auto; }   /* Also when they wrap to two rows */
 
 #notice {
   position: fixed;
@@ -1069,6 +1078,7 @@ dialog[open] { animation: rise .18s ease-out; }
   .breakdown th, .breakdown td { padding-inline: 10px; }
   .breakdown tbody th { min-width: 110px; }
   .form-columns { grid-template-columns: minmax(0, 1fr); }
+  .form footer:has(.ghost) button { flex: 1 1 40%; margin: 0; }   /* Two rows of two */
 }
 
 @media (prefers-reduced-motion: reduce) {

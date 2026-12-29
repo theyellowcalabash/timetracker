@@ -142,15 +142,19 @@ function calendarEvent({ entry, lane, laneCount }, day) {
 
 /*
  * What calendar-drag.js drags. An entry crossing midnight only has an edge
- * where it really starts or ends. The copy icon is skipped by Tab, because
- * the entry's form has the same button.
+ * where it really starts or ends. The buttons are skipped by Tab, because
+ * the entry's form has the same ones.
  */
 function eventHandles(entry) {
   const saved = getEntry(entry.id);
   return `
     ${saved.start === entry.start ? '<div class="event-edge" data-edge="start"></div>' : ""}
     ${saved.end === entry.end ? '<div class="event-edge" data-edge="end"></div>' : ""}
-    <button type="button" class="event-copy" tabindex="-1"
-      aria-label="Duplicate" title="Drag to another day to duplicate"
-      ${actionAttributes("duplicate-entry", { id: entry.id })}>${icon("copy")}</button>`;
+    <div class="event-actions">
+      <button type="button" class="event-copy" tabindex="-1"
+        aria-label="Duplicate" title="Drag to another day to duplicate"
+        ${actionAttributes("duplicate-entry", { id: entry.id })}>${icon("copy")}</button>
+      <button type="button" class="event-delete" tabindex="-1" aria-label="Delete" title="Delete"
+        ${actionAttributes("delete-entry", { id: entry.id })}>${icon("trash")}</button>
+    </div>`;
 }

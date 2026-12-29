@@ -8,7 +8,7 @@ const closeDialog = () => $("#dialog").close();
  * onSubmit(values) validates and applies the form. It returns
  * { error } to keep the dialog open, or { message } once applied.
  */
-function openFormDialog({ title, fields, submitLabel, extraButton = "", onSubmit }) {
+function openFormDialog({ title, fields, submitLabel, extraButtons = "", onSubmit }) {
   const dialog = $("#dialog");
   dialog.innerHTML = `
     <form class="form" aria-labelledby="dialog-title">
@@ -19,7 +19,7 @@ function openFormDialog({ title, fields, submitLabel, extraButton = "", onSubmit
       ${fields}
       <p class="form-error" role="alert"></p>
       <footer>
-        ${extraButton}
+        ${extraButtons}
         <button type="button" data-action="close-dialog">Cancel</button>
         <button type="submit" class="primary">${escapeHtml(submitLabel)}</button>
       </footer>
@@ -243,9 +243,12 @@ function openEntryForm({ entry, copyOf, start, end } = {}) {
   const form = openFormDialog({
     title: entry ? "Edit time entry" : copyOf ? "Duplicate time entry" : "Add past time",
     submitLabel: entry ? "Save changes" : "Add time",
-    extraButton: entry ? `
+    extraButtons: entry ? `
       <button type="button" class="ghost" ${actionAttributes("duplicate-entry", { id: entry.id })}>
         ${icon("copy")}Duplicate
+      </button>
+      <button type="button" class="ghost danger" ${actionAttributes("delete-entry", { id: entry.id })}>
+        ${icon("trash")}Delete
       </button>` : "",
     fields: `
       <div class="form-columns">

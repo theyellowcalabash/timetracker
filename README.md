@@ -135,13 +135,13 @@ Duplicating is useful for anything that repeats, such as a class. Drag Monday's 
 
 - Dragging moves in 15-minute steps. Dragging straight sideways keeps the exact time.
 - Press **Escape** to cancel a drag, or click **Undo** afterward.
-- To copy to another week, click the copy icon, or click the entry and choose **Duplicate**. Then change the start date, and the end follows. This also works on touch screens.
+- To copy to another week, click the copy icon, or click the entry and choose **Duplicate**. Then change the start date, and the end follows. This also works on touch screens and on entries too small to show the icons.
 - Entries cannot end in the future, so a class can only be copied to a day once it is over.
 - To duplicate an entry from an archived task or project, restore it first.
 
 ### Edit or delete an entry
 
-- **Calendar:** click an entry to edit it, or drag it as described above.
+- **Calendar:** click an entry to edit it, or drag it as described above. To delete it, point at it and click the trash icon, or click the entry and choose **Delete**.
 - **List:** use the pencil button to edit an entry, or the trash button to delete it.
 
 You can change an entry's project, task, start, end, and note. Entries can be moved to archived projects or tasks without restoring them. To change a running entry, see [Fix a running timer](#fix-a-running-timer).
@@ -156,7 +156,7 @@ Use the week navigation arrows to browse your history. **Today** returns to the 
 
 Displays a weekly hourly timeline with project-colored entries, each day's total, and a line at the current time. Overlapping sessions appear in separate lanes.
 
-Drag within a day to add historical time. Drag an entry to move it, its edge to resize it, or its copy icon to duplicate it. Click an entry to edit it.
+Drag within a day to add historical time. Drag an entry to move it, its edge to resize it, or its copy icon to duplicate it. Click an entry to edit it, or its trash icon to delete it.
 
 ### List
 

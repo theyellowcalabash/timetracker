@@ -72,6 +72,7 @@ const ACTIONS = {
 
 function deleteEntry(entryId) {
   if (!confirm("Delete this time entry? This cannot be undone.")) return;
+  closeDialog();   /* May be opened from the entry's own form */
   db.entries = db.entries.filter(entry => entry.id !== entryId);
   save();
   renderPage();
