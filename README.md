@@ -91,6 +91,8 @@ A running timer is saved using its start timestamp. If browser storage is availa
 
 Shortcuts are ignored while typing in form fields or while a dialog is open.
 
+When adding or editing a time entry, press **Enter** to save it. If a button is selected, **Enter** presses that button instead, and in an open menu it picks the highlighted option. Press **Space** to open a menu.
+
 ### Add past time manually
 
 Click **+ Past time** in the timer bar to record work you have already completed:

@@ -308,6 +308,8 @@ function openEntryForm({ entry, copyOf, start, end } = {}) {
     }
   });
 
+  form.dataset.enterSaves = "";
+
   const { projectId: projectSelect, taskId: taskSelect, newTaskName } = form.elements;
 
   const readStart = timeReader(form.elements.start, original.start);
@@ -354,6 +356,26 @@ function openEntryForm({ entry, copyOf, start, end } = {}) {
   updateTasks();
   updateDuration();
 }
+
+/*
+ * In the time entry form, Enter saves even when no field is focused, or
+ * when a closed menu is. Text and date fields already do this by
+ * themselves, buttons use Enter to click, and open menus to choose.
+ */
+document.addEventListener("keydown", event => {
+  const form = $("#dialog[open] [data-enter-saves]");
+  if (!form || event.key !== "Enter" || event.isComposing) return;
+  if (event.ctrlKey || event.metaKey || event.altKey) return;
+  if (event.target.closest("button, input, option") || isOpenMenu(event.target)) return;
+
+  event.preventDefault();
+  /* Holding Enter to open the form must not also save it. */
+  if (!event.repeat) $("[type=submit]", form).click();
+});
+
+/* Without :open support, menus count as open, so choosing can't save by accident. */
+const isOpenMenu = element =>
+  element.matches("select") && (!CSS.supports("selector(:open)") || element.matches(":open"));
 
 /* Until the end is edited, it moves with the start: one change picks a new day. */
 function keepLength(form, endFor) {
